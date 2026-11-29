@@ -1,4 +1,4 @@
-/* casa-lights-card v0.8.0 — luzes por divisão: cenas, mosaicos iguais; período em bloco segmentado e automatismos como interruptores */
+/* casa-lights-card v0.9.0 — cada luz aceita «icon» (mdi) e «festive: true» (acesa, o ícone muda de tom e cintila; parado com movimento reduzido). v0.8.0: luzes por divisão: cenas, mosaicos iguais; período em bloco segmentado e automatismos como interruptores */
 const escL = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const BULB = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>';
 class CasaLightsCard extends HTMLElement {
@@ -29,7 +29,7 @@ class CasaLightsCard extends HTMLElement {
       const rgb = on && Array.isArray(s.attributes.rgb_color) ? s.attributes.rgb_color : null;
       const lum = rgb ? 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] : 0;
       const icSt = rgb ? ` style="background:rgb(${rgb.join(',')});color:${lum > 140 ? '#181926' : '#fff'}"` : '';
-      return `<div class="tile${on ? ' on' : ''}${bad ? ' bad' : ''}${dim && on ? ' sl' : ''}"><button class="tm" data-light="${escL(l.entity)}" ${bad ? 'disabled' : ''} aria-pressed="${on}"><span class="ic"${icSt}>${BULB}</span><span class="tx"><span class="nm">${escL(l.name)}</span>${bad || on ? `<span class="st">${bad ? 'Sem ligação' : dim && pct ? pct + '%' : 'Acesa'}</span>` : ''}</span></button>${dim && on ? `<input type="range" min="1" max="100" value="${pct || 1}" data-bri="${escL(l.entity)}" aria-label="Intensidade de ${escL(l.name)}">` : ''}</div>`;
+      return `<div class="tile${on ? ' on' : ''}${bad ? ' bad' : ''}${dim && on ? ' sl' : ''}${l.festive ? ' fest' : ''}"><button class="tm" data-light="${escL(l.entity)}" ${bad ? 'disabled' : ''} aria-pressed="${on}"><span class="ic"${icSt}>${l.icon ? `<ha-icon icon="${escL(l.icon)}"></ha-icon>` : BULB}</span><span class="tx"><span class="nm">${escL(l.name)}</span>${bad || on ? `<span class="st">${bad ? 'Sem ligação' : dim && pct ? pct + '%' : 'Acesa'}</span>` : ''}</span></button>${dim && on ? `<input type="range" min="1" max="100" value="${pct || 1}" data-bri="${escL(l.entity)}" aria-label="Intensidade de ${escL(l.name)}">` : ''}</div>`;
     };
     let total = 0;
     const floors = c.floors.map((f, fi) => {
@@ -99,6 +99,12 @@ class CasaLightsCard extends HTMLElement {
       .tile.on{background:var(--primary-text-color);color:var(--card-background-color)}
       .ic{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--secondary-background-color);color:var(--secondary-text-color)}
       .tile.on .ic{background:#eed49f;color:#181926}
+      .ic ha-icon{--mdc-icon-size:22px;display:flex}
+      .tile.fest .ic{color:#a6da95}.tile.fest.on .ic{background:#ed8796;color:#fff;animation:fest 4.8s linear infinite}
+      .tile.fest.on .ic ha-icon,.tile.fest.on .ic svg{animation:twk 1.2s ease-in-out infinite}
+      @keyframes fest{0%,100%{background:#ed8796;color:#fff}33%{background:#a6da95;color:#181926}66%{background:#eed49f;color:#181926}}
+      @keyframes twk{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.88)}}
+      @media (prefers-reduced-motion:reduce){.tile.fest.on .ic,.tile.fest.on .ic ha-icon,.tile.fest.on .ic svg{animation:none}}
       .tx{display:flex;flex-direction:column;gap:2px;min-width:0}
       .nm{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .st{font-size:12px;color:var(--secondary-text-color)}.tile.on .st{color:inherit;opacity:.75}
