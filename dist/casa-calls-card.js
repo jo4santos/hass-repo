@@ -1,4 +1,4 @@
-/* casa-calls-card v0.9.8 (framed: true = painel com o contorno e os cantos dos cartões do tema) (contacts_icon = ícone antes do título dos contactos) (phone.header: false = sem a linha do telefone) (header: false = sem título nem botões de voltar) (phone.options: false = sem «Mais opções») — página Chamadas: o telefone (cartão voip-stack-card real, só emoldurado), Cozinha (Ligar num toque, Entrar em dois toques, Não incomodar); back = botões de voltar (tablets de parede); contacts = mosaicos grandes para chamar num toque; phone.state = faixa grande Atender/Rejeitar/Desligar; phone.dropin = entrada em curso (atende sozinho neste browser); phone.collapse = telefone original em «Mais opções»; phone.video = chamadas com vídeo (palco de vídeo durante a chamada, só os nossos botões); phone.camera = interruptor da câmara deste telefone; kitchen.volume = regulador do volume das chamadas; call_volume = nível mínimo do volume do tablet ao começar uma chamada (só com a interface JavaScript do Fully Kiosk; nunca baixa); ?atender=1 no endereço (vindo da notificação) = atende sozinho a chamada que estiver a tocar neste telefone e retira o parâmetro; video_quality = {width, height, fps, bitrate}: pede mais definição e débito à câmara deste telefone nas chamadas entre telefones da casa (só com o voip-stack v2026.11.0; noutra versão não faz nada); debug: true = linha pequena no palco com o tamanho e o ritmo da imagem recebida (↓) e enviada (↑); contacts[].group = título do grupo («Pessoas», «Divisões»): os mosaicos ficam agrupados, com um título pequeno por grupo, pela ordem em que os grupos aparecem (sem group fica a lista simples de sempre); com mais de 4 mosaicos passam a compactos (3 por linha em ecrãs estreitos, mais em ecrãs largos); contacts[].label = nome por extenso para as frases («quarto das crianças»); contacts[].peer = nome(s) do telefone tal como chega na chamada, quando é diferente de name e destination; primary = [contactos] = mosaicos grandes principais (destination pode ser um grupo de toque: «casa», «piso1», «rc»; caption = legenda quando há um só) e more = {label, title, contacts} = botão «Uma divisão…» que abre uma janela (em document.body, ancorada em cima, X, Esc ou toque fora fecham) com os restantes mosaicos: um toque liga e fecha; com primary/more a lista contacts é ignorada; ring_groups = {grupo: «para casa»} acrescenta o destino à frase de quem está a ligar, só quando o evento da chamada diz que o destino foi esse grupo */
+/* casa-calls-card v0.10.0 (botão «Câmara» no palco de vídeo: troca entre as câmaras do dispositivo quando há mais de uma, e a escolha fica guardada neste browser; sem escolha guardada usa a câmara da frente, também pelo nome quando o browser ignora o pedido) (aviso «Sem som»: se o browser bloquear o áudio por a chamada ter começado sem um toque no ecrã, aparece um botão e qualquer toque ativa o som) (framed: true = painel com o contorno e os cantos dos cartões do tema) (contacts_icon = ícone antes do título dos contactos) (phone.header: false = sem a linha do telefone) (header: false = sem título nem botões de voltar) (phone.options: false = sem «Mais opções») — página Chamadas: o telefone (cartão voip-stack-card real, só emoldurado), Cozinha (Ligar num toque, Entrar em dois toques, Não incomodar); back = botões de voltar (tablets de parede); contacts = mosaicos grandes para chamar num toque; phone.state = faixa grande Atender/Rejeitar/Desligar; phone.dropin = entrada em curso (atende sozinho neste browser); phone.collapse = telefone original em «Mais opções»; phone.video = chamadas com vídeo (palco de vídeo durante a chamada, só os nossos botões); phone.camera = interruptor da câmara deste telefone; kitchen.volume = regulador do volume das chamadas; call_volume = nível mínimo do volume do tablet ao começar uma chamada (só com a interface JavaScript do Fully Kiosk; nunca baixa); ?atender=1 no endereço (vindo da notificação) = atende sozinho a chamada que estiver a tocar neste telefone e retira o parâmetro; video_quality = {width, height, fps, bitrate}: pede mais definição e débito à câmara deste telefone nas chamadas entre telefones da casa (só com o voip-stack v2026.11.0; noutra versão não faz nada); debug: true = linha pequena no palco com o tamanho e o ritmo da imagem recebida (↓) e enviada (↑); contacts[].group = título do grupo («Pessoas», «Divisões»): os mosaicos ficam agrupados, com um título pequeno por grupo, pela ordem em que os grupos aparecem (sem group fica a lista simples de sempre); com mais de 4 mosaicos passam a compactos (3 por linha em ecrãs estreitos, mais em ecrãs largos); contacts[].label = nome por extenso para as frases («quarto das crianças»); contacts[].peer = nome(s) do telefone tal como chega na chamada, quando é diferente de name e destination; primary = [contactos] = mosaicos grandes principais (destination pode ser um grupo de toque: «casa», «piso1», «rc»; caption = legenda quando há um só) e more = {label, title, contacts} = botão «Uma divisão…» que abre uma janela (em document.body, ancorada em cima, X, Esc ou toque fora fecham) com os restantes mosaicos: um toque liga e fecha; com primary/more a lista contacts é ignorada; ring_groups = {grupo: «para casa»} acrescenta o destino à frase de quem está a ligar, só quando o evento da chamada diz que o destino foi esse grupo */
 (() => {
 /* câmara da frente por omissão: em tablets com duas câmaras (Surface) o browser escolhe a de trás; aqui pede-se a da frente (ideal, nunca falha) sempre que o pedido não escolhe câmara */
 try {
@@ -12,10 +12,30 @@ try {
           if (typeof v === 'object' && v.facingMode == null && v.deviceId == null) c = Object.assign({}, c, { video: Object.assign({}, v, { facingMode: { ideal: 'user' } }) });
         }
       } catch (e) { /* fica o pedido original */ }
+      /* browsers que ignoram facingMode (Windows, alguns Android): com mais de uma câmara, escolhe pelo nome a da frente; se falhar, segue o pedido normal */
+      try {
+        const v = c && c.video;
+        if (globalThis.__casaFrontOff !== true && v && typeof v === 'object' && v.deviceId == null && v.facingMode && v.facingMode.ideal === 'user' && typeof md.enumerateDevices === 'function') {
+          return md.enumerateDevices().then((l) => {
+            const cams = (l || []).filter((d) => d.kind === 'videoinput' && d.deviceId && d.label);
+            const f = cams.length > 1 ? cams.find((d) => /front|frontal|frente|user|selfie/i.test(d.label) && !/back|rear|tras|environment/i.test(d.label)) : null;
+            if (!f) return gum(c);
+            const vv = Object.assign({}, v, { deviceId: { exact: f.deviceId } }); delete vv.facingMode;
+            return gum(Object.assign({}, c, { video: vv })).catch(() => gum(c));
+          }, () => gum(c));
+        }
+      } catch (e) { /* fica o pedido original */ }
       return gum(c);
     };
   }
 } catch (e) { /* nada */ }
+/* som bloqueado: o browser só deixa arrancar o áudio depois de um toque na página. Numa chamada começada sem toque (tag, automação, atender pela notificação) o áudio fica suspenso e a chamada segue muda. Aqui guardam-se os contextos de áudio que o telefone cria e qualquer toque os retoma. */
+const CTX = (globalThis.__casaCtx = globalThis.__casaCtx || new Set());
+const ctxHook = () => { try { const e = globalThis.__voipStackEngine; if (!e || e.__casaCtx || typeof e._createAudioContext !== 'function') return; const mk = e._createAudioContext; e._createAudioContext = function () { const c = mk.apply(this, arguments); try { CTX.add(c); } catch (x) { /* nada */ } return c; }; e.__casaCtx = true; } catch (x) { /* nada */ } };
+const ctxCall = () => { const l = []; CTX.forEach((c) => { if (!c || c.state === 'closed') CTX.delete(c); else l.push(c); }); try { const e = globalThis.__voipStackEngine; if (e) [e._audioContext, e._preparedAudio && e._preparedAudio.audioContext].forEach((c) => { if (c && c.state !== 'closed' && l.indexOf(c) < 0) l.push(c); }); } catch (x) { /* nada */ } return l; };
+const ctxMuted = () => ctxCall().some((c) => c.state === 'suspended');
+const ctxUnlock = () => { let l = ctxCall(); try { const e = globalThis.__voipStackEngine; if (e && e._ringtoneContext) l = l.concat([e._ringtoneContext]); } catch (x) { /* nada */ } l.forEach((c) => { if (c && c.state === 'suspended') { try { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } catch (x) { /* nada */ } } }); };
+try { ctxHook(); if (!globalThis.__casaCtxEv && typeof document !== 'undefined') { globalThis.__casaCtxEv = true; ['pointerdown', 'touchend', 'keydown'].forEach((n) => document.addEventListener(n, ctxUnlock, true)); } } catch (x) { /* nada */ }
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ST = { offline: 'Sem ligação', unavailable: 'Sem ligação', idle: 'Livre', ringing: 'A tocar', remote_ringing: 'A chamar', calling: 'A ligar', connecting: 'A ligar', in_call: 'Em chamada', held: 'Em espera', terminating: 'A terminar' };
 const OUT = ['calling', 'remote_ringing', 'connecting'], TALK = ['in_call', 'held'];
@@ -133,6 +153,8 @@ ha-icon{--mdc-icon-size:20px;flex:none;display:inline-flex}
 .w2.red{color:#ed8796}
 .live.wrap .w1{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .btns{display:flex;gap:12px}
+.unmute{width:100%;min-height:56px;margin:0 0 10px;padding:8px 14px;border-radius:12px;background:#eed49f;color:#181926;font-size:18px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;--mdc-icon-size:24px;text-align:center}
+.unmute[hidden]{display:none}
 .big{flex:1 1 0;min-width:0;height:96px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:22px;font-weight:600;color:#181926;--mdc-icon-size:32px;white-space:nowrap;transition:transform .08s}
 .big:not(:disabled):active{transform:scale(.98)}
 .big.ok{background:#a6da95}.big.no{background:#ed8796}
@@ -272,7 +294,7 @@ class CasaCallsCard extends HTMLElement {
     l.t = setTimeout(() => { if (this._link === l) { this._link = null; this._linkStrip(); } }, 10000);
   }
   _linkDone() { if (this._link) { clearTimeout(this._link.t); this._link = null; } this._linkStrip(); }
-  disconnectedCallback() { this._moreClose(); clearInterval(this._dbgT); this._dbgT = null; try { if (globalThis.__casaVq && globalThis.__casaVq.o === this) globalThis.__casaVq = null; } catch (e) { /* nada */ } clearInterval(this._vpoll); this._vpoll = null; this._vwatch = false; this._ownStop(); if (this._onHide) { window.removeEventListener('pagehide', this._onHide); document.removeEventListener('visibilitychange', this._onHide); } if (this._onLoc) { window.removeEventListener('location-changed', this._onLoc); window.removeEventListener('popstate', this._onLoc); } if (this._link) { clearTimeout(this._link.t); this._link = null; } this._disarm(); this._stopAuto(); clearInterval(this._tick); this._tick = null; if (this._vobs) { this._vobs.disconnect(); this._vobs = null; this._vcard = null; } if (this._vro) { this._vro.disconnect(); this._vro = null; } }
+  disconnectedCallback() { this._moreClose(); clearInterval(this._dbgT); this._dbgT = null; try { if (globalThis.__casaVq && globalThis.__casaVq.o === this) globalThis.__casaVq = null; } catch (e) { /* nada */ } clearInterval(this._vpoll); this._vpoll = null; clearInterval(this._mpoll); this._mpoll = null; this._vwatch = false; this._ownStop(); if (this._onHide) { window.removeEventListener('pagehide', this._onHide); document.removeEventListener('visibilitychange', this._onHide); } if (this._onLoc) { window.removeEventListener('location-changed', this._onLoc); window.removeEventListener('popstate', this._onLoc); } if (this._link) { clearTimeout(this._link.t); this._link = null; } this._disarm(); this._stopAuto(); clearInterval(this._tick); this._tick = null; if (this._vobs) { this._vobs.disconnect(); this._vobs = null; this._vcard = null; } if (this._vro) { this._vro.disconnect(); this._vro = null; } }
   set hass(h) {
     this._h = h;
     if (this._phone) this._phone.hass = h;
@@ -306,10 +328,10 @@ class CasaCallsCard extends HTMLElement {
           ${p.state ? `<div class="stage${this._cts.length ? '' : ' solo'}">
             ${this._cts.length ? `<div class="pick${this._nv === 1 ? ' one' : ''}${this._nv > 4 ? ' cmp' : ''}"><div class="q" role="status" aria-live="polite"></div>${this._pm ? `${this._np ? cts(this._cts.slice(0, this._np).map((x, i) => i), this._np) : ''}${this._cts.length > this._np ? `<button class="mbtn" data-mopen="1" aria-haspopup="dialog"><ha-icon icon="${esc((c.more && c.more.icon) || 'mdi:view-grid-outline')}"></ha-icon><span>${esc((c.more && c.more.label) || 'Uma divisão…')}</span><ha-icon icon="mdi:chevron-right"></ha-icon></button>` : ''}` : this._grps ? `<div class="grps">${this._grps.map((g) => `<div class="grp" role="group"${g.title ? ` aria-label="${esc(g.title)}"` : ''}>${g.title ? `<div class="gt">${esc(g.title)}</div>` : ''}${cts(g.idx, Math.max.apply(null, this._grps.map((y) => y.idx.length)))}</div>`).join('')}</div>` : cts(this._cts.map((x, i) => i), this._cts.length)}</div>` : ''}
             <div class="live off"><div class="who"><span class="av"></span><span class="wt" role="status" aria-live="assertive"><span class="w1"></span><span class="w2"></span></span></div>
-              <div class="btns"><button class="big ok" data-call="answer"><ha-icon icon="mdi:phone"></ha-icon><span>Atender</span></button><button class="big no" data-call="decline"><ha-icon icon="mdi:phone-hangup"></ha-icon><span>Rejeitar</span></button><button class="big cam" data-call="camera" aria-pressed="false" hidden><ha-icon icon="mdi:video"></ha-icon><span class="cl"><span>Câmara</span><small></small></span></button><button class="big no" data-call="hangup" hidden><ha-icon icon="mdi:phone-hangup"></ha-icon><span>Desligar</span></button></div></div>
+              <button class="unmute" data-call="unmute" hidden><ha-icon icon="mdi:volume-off"></ha-icon><span>Sem som. Toca aqui para ativar</span></button><div class="btns"><button class="big ok" data-call="answer"><ha-icon icon="mdi:phone"></ha-icon><span>Atender</span></button><button class="big no" data-call="decline"><ha-icon icon="mdi:phone-hangup"></ha-icon><span>Rejeitar</span></button><button class="big cam" data-call="camera" aria-pressed="false" hidden><ha-icon icon="mdi:video"></ha-icon><span class="cl"><span>Câmara</span><small></small></span></button><button class="big no" data-call="hangup" hidden><ha-icon icon="mdi:phone-hangup"></ha-icon><span>Desligar</span></button></div></div>
           </div>` : ''}
           ${p.collapse && p.options !== false ? `<button class="more" data-more="1" aria-expanded="false"><span>Mais opções</span><ha-icon icon="mdi:chevron-down"></ha-icon></button>` : ''}
-          <div class="clip${p.collapse ? ' shut' : ''}"><div class="phone"><p class="wait">A preparar o telefone…</p></div><div class="vcover"><ha-icon icon="mdi:video-off-outline"></ha-icon><span>Sem imagem</span></div><button class="pipb" data-pip="1" aria-label="A tua imagem. Toca para mudar de canto" hidden><video muted playsinline autoplay></video></button><div class="vtools"><button class="vt" data-vt="rot" aria-label="Rodar a imagem"><ha-icon icon="mdi:rotate-right"></ha-icon><span>Rodar</span></button><button class="vt" data-vt="fmt" aria-pressed="false" aria-label="Trocar o formato da imagem (corrige imagem esticada)"><ha-icon icon="mdi:aspect-ratio"></ha-icon><span>Formato</span></button></div><div class="vdbg" aria-hidden="true" hidden></div></div>
+          <div class="clip${p.collapse ? ' shut' : ''}"><div class="phone"><p class="wait">A preparar o telefone…</p></div><div class="vcover"><ha-icon icon="mdi:video-off-outline"></ha-icon><span>Sem imagem</span></div><button class="pipb" data-pip="1" aria-label="A tua imagem. Toca para mudar de canto" hidden><video muted playsinline autoplay></video></button><div class="vtools"><button class="vt" data-vt="cam" aria-label="Trocar de câmara" hidden><ha-icon icon="mdi:camera-flip-outline"></ha-icon><span>Câmara</span></button><button class="vt" data-vt="rot" aria-label="Rodar a imagem"><ha-icon icon="mdi:rotate-right"></ha-icon><span>Rodar</span></button><button class="vt" data-vt="fmt" aria-pressed="false" aria-label="Trocar o formato da imagem (corrige imagem esticada)"><ha-icon icon="mdi:aspect-ratio"></ha-icon><span>Formato</span></button></div><div class="vdbg" aria-hidden="true" hidden></div></div>
         </section>
         ${k ? `<section class="panel" aria-label="${esc(k.name || 'Cozinha')}">
           <div class="hd"><span class="ic lg"><ha-icon icon="${esc(k.icon || 'mdi:pot-steam-outline')}"></ha-icon></span><span class="tx"><span class="ttl">${esc(k.name || 'Cozinha')}</span><span class="cap" role="status" aria-live="polite">${k.state ? '<i class="dot"></i><span class="kst"></span>' : esc(k.caption || '')}</span></span></div>
@@ -327,6 +349,8 @@ class CasaCallsCard extends HTMLElement {
         if (b.dataset.mopen) return this._moreOpen();
         if (b.dataset.ct != null) return this._dial(Number(b.dataset.ct));
         if (b.dataset.call === 'camera') return this._cam();
+        if (b.dataset.call === 'unmute') { ctxUnlock(); setTimeout(() => { if (this._built && this._h) this._sync(); }, 400); return; }
+        if (b.dataset.vt === 'cam') return this._camFlip(b);
         if (b.dataset.pip) { this._pipc = ((this._pipc || 0) + 1) % 3; b.classList.remove('c1', 'c2'); if (this._pipc) b.classList.add('c' + this._pipc); return; }
         if (b.dataset.vt === 'rot') { this._vrot = ((this._vrot || 0) + 1) % 4; return this._vfit(); }
         if (b.dataset.vt === 'fmt') { this._vswap = !this._vswap; return this._vfit(); }
@@ -465,7 +489,7 @@ class CasaCallsCard extends HTMLElement {
   _vidOff() {
     if (this._vobs) { this._vobs.disconnect(); this._vobs = null; }
     if (this._vro) { this._vro.disconnect(); this._vro = null; }
-    clearInterval(this._vpoll); this._vpoll = null; this._vpk = null; this._vwatch = false; this._ownStop();
+    clearInterval(this._vpoll); this._vpoll = null; clearInterval(this._mpoll); this._mpoll = null; this._vpk = null; this._vwatch = false; this._ownStop();
     clearInterval(this._dbgT); this._dbgT = null; this._dbgP = null; { const d = this.shadowRoot.querySelector('.vdbg'); if (d) { d.hidden = true; d.textContent = ''; } }
     this._vcard = null; this._vidOn = false; this._vrot = 0; this._vswap = false;
     if (this._phone) this._phone.removeAttribute('data-casa-video');
@@ -485,6 +509,14 @@ class CasaCallsCard extends HTMLElement {
   /* imagem local: reutiliza a captura do próprio telefone (voip-stack v2026.11.0 guarda-a em __voipStackEngine._video._cameraStream); só se a versão não for a esperada, e fora do iOS, abre uma captura própria */
   _engineCam() {
     try { const e = globalThis.__voipStackEngine, st = e && e._video && e._video._cameraStream, t = st && typeof st.getVideoTracks === 'function' && st.getVideoTracks()[0]; return t && t.readyState === 'live' ? st : null; } catch (e) { return null; }
+  }
+  /* trocar de câmara: usa a troca do próprio telefone (voip-stack: cycleVideoInput), que muda a meio da chamada e guarda a escolha neste browser */
+  _camFlip(b) {
+    const e = globalThis.__voipStackEngine; if (!e || typeof e.cycleVideoInput !== 'function' || this._flip) return;
+    this._flip = true; if (b) b.disabled = true;
+    const done = () => { this._flip = false; if (b) b.disabled = false; if (this._built && this._h) this._sync(); };
+    let p; try { p = Promise.resolve(typeof e.refreshMediaDevices === 'function' ? e.refreshMediaDevices() : null).then(() => e.cycleVideoInput()); } catch (x) { p = Promise.reject(x); }
+    p.then(done, (x) => { console.warn('casa-calls-card: não foi possível trocar de câmara', x); done(); });
   }
   _isIos() { try { const n = navigator; return /iPad|iPhone|iPod/.test(n.userAgent || '') || (n.platform === 'MacIntel' && n.maxTouchPoints > 1); } catch (e) { return false; } }
   _ownStop() { this._ownGen = (this._ownGen || 0) + 1; if (this._own) { try { this._own.getTracks().forEach((t) => t.stop()); } catch (e) { /* nada */ } this._own = null; } }
@@ -532,7 +564,17 @@ class CasaCallsCard extends HTMLElement {
       if (cv) this._vobs.observe(cv, { attributes: true, attributeFilter: ['width', 'height'] });
     }
     if (!card && this._vobs) { this._vobs.disconnect(); this._vobs = null; this._vcard = null; }
-    if (!this._vpoll) this._vpoll = setInterval(() => { const k = (this._engineCam() ? '1' : '0') + (this._own ? '1' : '0'); if (k !== this._vpk) { this._vpk = k; if (this._built && this._h) this._sync(); } }, 500);
+    if (!this._vpoll) this._vpoll = setInterval(() => {
+      const cam = !!this._engineCam(), k = (cam ? '1' : '0') + (this._own ? '1' : '0');
+      /* botão de trocar de câmara: só com a nossa câmara a enviar e mais de uma câmara no dispositivo */
+      try {
+        const e = globalThis.__voipStackEngine, fb = this.shadowRoot.querySelector('[data-vt="cam"]');
+        if (cam && k !== this._vpk && e && typeof e.refreshMediaDevices === 'function') { const p = e.refreshMediaDevices(); if (p && p.catch) p.catch(() => {}); }
+        const n = e && e.mediaDeviceState && e.mediaDeviceState.devices && e.mediaDeviceState.devices.videoinput ? e.mediaDeviceState.devices.videoinput.length : 0;
+        if (fb) fb.hidden = !(cam && n > 1 && typeof e.cycleVideoInput === 'function');
+      } catch (x) { /* nada */ }
+      if (k !== this._vpk) { this._vpk = k; if (this._built && this._h) this._sync(); }
+    }, 500);
     const remote = !!card && card.classList.contains('video-active'), local = this._pipSync(true, card);
     /* o palco só abre quando há mesmo vídeo: imagem do outro lado ou a nossa câmara a enviar */
     const show = card ? (remote || local) : true;
@@ -797,6 +839,11 @@ class CasaCallsCard extends HTMLElement {
     bA.disabled = bD.disabled = bH.disabled = !!act || ph === 'ending';
     const bC = live.querySelector('[data-call="camera"]'), pc = this._c.phone.camera, camUi = !!pc && ph === 'talk' && !(w.x && w.x.send_video === false);
     bC.hidden = !camUi;
+    /* som bloqueado pelo browser: botão de aviso enquanto a conversa estiver muda; verifica de segundo a segundo só durante a conversa */
+    const bU = live.querySelector('[data-call="unmute"]'), mut = ph === 'talk' && ctxMuted();
+    if (bU) bU.hidden = !mut;
+    if (ph === 'talk') { if (!this._mpoll) { this._mk = mut; this._mpoll = setInterval(() => { const m = ctxMuted(); if (m !== this._mk) { this._mk = m; if (this._built && this._h) this._sync(); } }, 1000); } else this._mk = mut; }
+    else if (this._mpoll) { clearInterval(this._mpoll); this._mpoll = null; }
     if (camUi) {
       const on = this._camOn();
       bC.classList.toggle('con', on); bC.setAttribute('aria-pressed', String(on)); bC.disabled = this._bad(pc) || !!this._camPend;
@@ -808,7 +855,7 @@ class CasaCallsCard extends HTMLElement {
   _sync() {
     if (!this._built || !this._h) return;
     const R = this.shadowRoot, k = this._k;
-    this._vq();
+    this._vq(); ctxHook();
     this._syncCall(R);
     if (!k) return;
     const dnd = this._dndOn();
