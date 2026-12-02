@@ -1,7 +1,10 @@
-/* casa-health-card v0.3.0 — página Saúde: anéis do dia, sono, corpo, último treino (entities.workout_info = sensor com atributos start/end: data e hora do treino) e gráficos de 30 dias (recolhidos) */
+/* casa-health-card v0.4.0 — página Saúde: anéis do dia, sono, corpo, último dia de treinos (entities.workouts = sensor com atributo treinos: lista {inicio, fim, desporto, strain, kcal, fc_media, fc_max}; sem ele, último treino de entities.workout_info com atributos start/end/sport_name) e gráficos de 30 dias (recolhidos) */
 const escH = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const numH = (v, d) => Number(v).toFixed(d == null ? 0 : d).replace('.', ',');
 const hmH = (hrs) => { const m = Math.round(Number(hrs) * 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); };
+
+const SPORT_H = { padel: ['Padel', 'mdi:tennis'], 'paddle-tennis': ['Padel', 'mdi:tennis'], tennis: ['Ténis', 'mdi:tennis'], running: ['Corrida', 'mdi:run'], 'functional-fitness': ['Treino funcional', 'mdi:weight-lifter'], weightlifting: ['Musculação', 'mdi:weight-lifter'], cycling: ['Ciclismo', 'mdi:bike'], walking: ['Caminhada', 'mdi:walk'], hiking: ['Caminhada', 'mdi:hiking'], swimming: ['Natação', 'mdi:swim'], hiit: ['HIIT', 'mdi:fire'], yoga: ['Yoga', 'mdi:yoga'], activity: ['Atividade', 'mdi:lightning-bolt'] };
+const sportH = (k) => SPORT_H[k] || [String(k || 'Treino').replace(/-/g, ' ').replace(/^./, (m) => m.toUpperCase()), 'mdi:dumbbell'];
 
 class CasaHealthCard extends HTMLElement {
   constructor() { super(); this.attachShadow({ mode: 'open' }); this._sig = ''; }
@@ -21,7 +24,7 @@ class CasaHealthCard extends HTMLElement {
   set hass(h) {
     this._h = h; if (!this._c) return;
     if (this._open && this._cards) this._cards.forEach((el) => { el.hass = h; });
-    const wi = h.states[this._c.entities.workout_info], sig = this._ids().map((i) => (h.states[i] ? h.states[i].state : '-')).join(';') + '|' + (wi && wi.attributes ? wi.attributes.start + '/' + wi.attributes.end : '') + '|' + new Date().toDateString();
+    const wi = h.states[this._c.entities.workout_info], wls = h.states[this._c.entities.workouts], sig = (wls ? wls.last_updated : '') + '|' + this._ids().map((i) => (h.states[i] ? h.states[i].state : '-')).join(';') + '|' + (wi && wi.attributes ? wi.attributes.start + '/' + wi.attributes.end : '') + '|' + new Date().toDateString();
     if (sig !== this._sig) { this._sig = sig; this._render(); }
   }
   /* valor numérico ou null se a entidade não existir / sem ligação */
@@ -117,16 +120,26 @@ class CasaHealthCard extends HTMLElement {
     /* último treino */
     const wk = c.workout.filter((x) => this._has(x.entity));
     const wo = h.states[c.entities.workout_info], wa = (wo && wo.attributes) || {}, ws = wa.start ? new Date(wa.start) : null, we = wa.end ? new Date(wa.end) : null;
+    const hm2 = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+    const dayL = (d) => { const d1 = new Date(d); d1.setHours(0, 0, 0, 0); const dd = Math.round((d0 - d1) / 864e5); return dd === 0 ? 'Hoje' : dd === 1 ? 'Ontem' : d.toLocaleDateString('pt-PT', Object.assign({ weekday: 'short', day: 'numeric', month: 'short' }, d.getFullYear() !== d0.getFullYear() ? { year: 'numeric' } : {})).replace(/\./g, ''); };
+    const span = (a, b) => hm2(a) + (b && !isNaN(b) && b > a ? '–' + hm2(b) + ' · ' + hmH((b - a) / 36e5) : '');
     let when = '';
-    if (ws && !isNaN(ws)) {
-      const hm2 = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-      const d0 = new Date(); d0.setHours(0, 0, 0, 0); const d1 = new Date(ws); d1.setHours(0, 0, 0, 0); const dd = Math.round((d0 - d1) / 864e5);
-      const day = dd === 0 ? 'Hoje' : dd === 1 ? 'Ontem' : ws.toLocaleDateString('pt-PT', Object.assign({ weekday: 'short', day: 'numeric', month: 'short' }, ws.getFullYear() !== d0.getFullYear() ? { year: 'numeric' } : {})).replace(/\./g, '');
-      const ok = we && !isNaN(we) && we > ws;
-      when = day + ', ' + hm2(ws) + (ok ? '–' + hm2(we) + ' · ' + hmH((we - ws) / 36e5) : '');
+    if (ws && !isNaN(ws)) when = (wa.sport_name ? sportH(wa.sport_name)[0] + ' · ' : '') + dayL(ws) + ', ' + span(ws, we);
+    /* último dia de treinos: todos os treinos do dia mais recente da lista */
+    const wl = h.states[c.entities.workouts], raw = wl && wl.attributes && wl.attributes.treinos;
+    const all = (Array.isArray(raw) ? raw : []).map((t) => ({ t, s: new Date(t.inicio), e: new Date(t.fim) })).filter((x) => !isNaN(x.s)).sort((a, b) => b.s - a.s);
+    const dk = (d) => d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+    const last = all.length ? all.filter((x) => dk(x.s) === dk(all[0].s)).reverse() : [];
+    const wv = (v, d, cap) => (v == null || v === '' || isNaN(Number(v)) ? '' : `<span class="wv"><b>${escH(numH(v, d))}</b><span class="st">${escH(cap)}</span></span>`);
+    let workout = '';
+    if (last.length) {
+      workout = `<div class="panel"><div class="ph left"><span class="ic"><ha-icon icon="mdi:dumbbell"></ha-icon></span><span class="pt">Último dia de treinos</span><span class="cap wn">${escH(dayL(last[0].s) + ' · ' + last.length + (last.length === 1 ? ' treino' : ' treinos'))}</span></div>
+      <div class="wl">${last.map((x) => { const sp = sportH(x.t.desporto); return `<div class="tile wr"><ha-icon icon="${escH(sp[1])}"></ha-icon><span class="wtx"><span class="nm">${escH(sp[0])}</span><span class="st">${escH(span(x.s, x.e))}</span></span><span class="wm">${wv(x.t.strain, 1, 'strain')}${wv(x.t.kcal, 0, 'kcal')}${wv(x.t.fc_media, 0, 'FC média')}${wv(x.t.fc_max, 0, 'FC máx.')}</span></div>`; }).join('')}</div></div>`;
+    } else if (wk.length) {
+      workout = `<div class="panel"><div class="ph left"><span class="ic"><ha-icon icon="mdi:dumbbell"></ha-icon></span><span class="pt">Último treino</span>${when ? `<span class="cap wn">${escH(when)}</span>` : ''}</div>
+      <div class="grid g4">${wk.map((x) => { const cv = x.context_entity ? this._n(x.context_entity) : null; return stat(Object.assign({}, x, { unit: '' }), [x.caption, x.context && cv != null ? String(x.context).replace('{}', numH(cv)) : ''].filter(Boolean).join(' · ')); }).join('')}</div></div>`;
     }
-    const workout = wk.length ? `<div class="panel"><div class="ph left"><span class="ic"><ha-icon icon="mdi:dumbbell"></ha-icon></span><span class="pt">Último treino</span>${when ? `<span class="cap wn">${escH(when)}</span>` : ''}</div>
-      <div class="grid g4">${wk.map((x) => { const cv = x.context_entity ? this._n(x.context_entity) : null; return stat(Object.assign({}, x, { unit: '' }), [x.caption, x.context && cv != null ? String(x.context).replace('{}', numH(cv)) : ''].filter(Boolean).join(' · ')); }).join('')}</div></div>` : '';
 
     if (!this._main) this._skeleton();
     this._main.innerHTML = `
@@ -172,6 +185,11 @@ button:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
 .grow3{flex:3 1 480px}.grow2{flex:2 1 340px}
 .ph{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .ph.left{justify-content:flex-start;align-items:center}.wn{margin-left:auto;font-size:14px;font-weight:500;color:var(--primary-text-color);font-variant-numeric:tabular-nums}
+.wl{display:flex;flex-direction:column;gap:8px}
+.wr{flex-wrap:wrap;gap:8px 14px;padding:10px 12px}.wr ha-icon{flex:none;color:var(--secondary-text-color)}
+.wtx{display:flex;flex-direction:column;gap:2px;flex:1 1 150px;min-width:0}
+.wm{display:flex;flex-wrap:wrap;gap:6px 20px;margin-left:auto}
+.wv{display:flex;flex-direction:column;align-items:flex-end;min-width:54px}.wv b{font-size:18px;font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums}
 .pt{font-size:16px;font-weight:600;line-height:1.3}
 .bar{display:flex;height:28px;border-radius:8px;overflow:hidden;gap:2px}
 .bar span{height:100%;min-width:2px}
