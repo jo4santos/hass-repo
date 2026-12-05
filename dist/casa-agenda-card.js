@@ -1,4 +1,4 @@
-/* casa-agenda-card v0.4.3 — desempenho: formatadores de data reutilizados, sem redesenho a cada mudança de estado, atualiza ao voltar à app; agenda de hoje e amanha a partir de calendarios; marcador da hora atual e tempo que falta (countdown: 'next'|'all'|false); toque num evento = detalhe (com Apagar), botao "Novo evento" com prefixo automatico pelas pessoas */
+/* casa-agenda-card v0.5.0 — abre com os últimos eventos guardados no dispositivo e atualiza a seguir; desempenho: formatadores de data reutilizados, sem redesenho a cada mudança de estado, atualiza ao voltar à app; agenda de hoje e amanha a partir de calendarios; marcador da hora atual e tempo que falta (countdown: 'next'|'all'|false); toque num evento = detalhe (com Apagar), botao "Novo evento" com prefixo automatico pelas pessoas */
 const AG_MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const AG_ICON={'clear-night':'mdi:weather-night','cloudy':'mdi:weather-cloudy','fog':'mdi:weather-fog','hail':'mdi:weather-hail','lightning':'mdi:weather-lightning','lightning-rainy':'mdi:weather-lightning-rainy','partlycloudy':'mdi:weather-partly-cloudy','pouring':'mdi:weather-pouring','rainy':'mdi:weather-rainy','snowy':'mdi:weather-snowy','snowy-rainy':'mdi:weather-snowy-rainy','sunny':'mdi:weather-sunny','windy':'mdi:weather-windy','windy-variant':'mdi:weather-windy-variant'};
 const agEsc=(s)=>String(s==null?'':s).replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -78,6 +78,7 @@ class CasaAgendaCard extends HTMLElement{
   connectedCallback(){this._start();this._render();}
   disconnectedCallback(){clearInterval(this._timer);this._timer=null;if(this._vis){document.removeEventListener('visibilitychange',this._vis);this._vis=null;}clearInterval(this._tick);this._tick=null;clearTimeout(this._again);this._closeSheet(false);if(this._unsub){const p=this._unsub;this._unsub=null;Promise.resolve(p).then((u)=>{if(typeof u==='function')u();}).catch(()=>{});}}
   _start(){const h=this._hass;if(!h||!this._cfg||this.isConnected===false)return;
+    if(this._ev===null){try{const d=JSON.parse(window.localStorage.getItem(this._ck())||'null');if(d&&Date.now()-d.t<2*864e5){this._ev=d.ev.map((e)=>Object.assign(e,e.allDay?{}:{s:new Date(e.s),e:new Date(e.e)}));this._v=(this._v||0)+1;}}catch(e){/* sem armazenamento */}}
     if(!this._timer){this._fetch();this._timer=setInterval(()=>this._fetch(),Math.max(1,Number(this._cfg.refresh_minutes)||5)*60000);}
     if(!this._tick)this._tick=setInterval(()=>this._render(),60000);
     if(!this._vis){this._vis=()=>{if(!document.hidden&&this.isConnected&&Date.now()-(this._at||0)>60000)this._fetch();this._render();};document.addEventListener('visibilitychange',this._vis);}
@@ -88,7 +89,8 @@ class CasaAgendaCard extends HTMLElement{
     const seen={},out=[];
     res.forEach((x)=>x.r.forEach((e)=>{const s=e.start||{},en=e.end||{};const allDay=!s.dateTime&&!!s.date;const k=(e.summary||'')+'|'+(s.dateTime||s.date)+'|'+(en.dateTime||en.date);if(seen[k])return;seen[k]=1;
       out.push({title:e.summary||'(sem título)',allDay,s:allDay?s.date:new Date(s.dateTime),e:allDay?en.date:new Date(en.dateTime),cal:x.cal,uid:e.uid||'',rid:e.recurrence_id||'',rrule:e.rrule||'',desc:e.description||'',loc:e.location||''});}));
-    this._err=res.every((x)=>!x.ok);if(!this._err||!this._ev)this._ev=out;this._v=(this._v||0)+1;this._render();}
+    this._err=res.every((x)=>!x.ok);if(!this._err||!this._ev)this._ev=out;if(res.every((x)=>x.ok)){try{window.localStorage.setItem(this._ck(),JSON.stringify({t:now,ev:out}));}catch(e){/* sem armazenamento */}}this._v=(this._v||0)+1;this._render();}
+  _ck(){return'casa-agenda:'+this._cals.map((c)=>c.entity).join('|');}
   _refetch(){this._fetch();clearTimeout(this._again);this._again=setTimeout(()=>this._fetch(),3000);}
   _tz(){return(this._hass&&this._hass.config&&this._hass.config.time_zone)||undefined;}
   _key(d){try{return agFmt('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:this._tz()}).format(d);}catch(e){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}}

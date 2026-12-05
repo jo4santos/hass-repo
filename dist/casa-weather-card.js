@@ -1,4 +1,4 @@
-/* casa-weather-card v0.1.1 — formatadores de data reutilizados; tempo agora + proximas horas + proximos dias */
+/* casa-weather-card v0.2.0 — abre com a última previsão guardada no dispositivo; formatadores de data reutilizados; tempo agora + proximas horas + proximos dias */
 const WX_ICON={'clear-night':'mdi:weather-night','cloudy':'mdi:weather-cloudy','exceptional':'mdi:alert-circle-outline','fog':'mdi:weather-fog','hail':'mdi:weather-hail','lightning':'mdi:weather-lightning','lightning-rainy':'mdi:weather-lightning-rainy','partlycloudy':'mdi:weather-partly-cloudy','pouring':'mdi:weather-pouring','rainy':'mdi:weather-rainy','snowy':'mdi:weather-snowy','snowy-rainy':'mdi:weather-snowy-rainy','sunny':'mdi:weather-sunny','windy':'mdi:weather-windy','windy-variant':'mdi:weather-windy-variant'};
 const WX_DOW=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 const wxEsc=(s)=>String(s==null?'':s).replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -12,8 +12,9 @@ class CasaWeatherCard extends HTMLElement{
   connectedCallback(){this._subscribe();if(!this._tick)this._tick=setInterval(()=>this._render(),20000);this._render();}
   disconnectedCallback(){clearInterval(this._tick);this._tick=null;for(const k of Object.keys(this._unsub)){const p=this._unsub[k];delete this._unsub[k];Promise.resolve(p).then((u)=>{if(typeof u==='function')u();}).catch(()=>{});}}
   _subscribe(){const h=this._hass;if(!h||!h.connection||!this._cfg||this.isConnected===false)return;
+    if(!this._rest){this._rest=true;try{const d=JSON.parse(window.localStorage.getItem('casa-wx:'+this._cfg.entity)||'null');if(d&&Date.now()-d.t<864e5&&!this._fc.hourly.length&&!this._fc.daily.length){this._fc=d.fc;this._fcv=(this._fcv||0)+1;}}catch(e){/* sem armazenamento */}}
     for(const t of ['hourly','daily']){if(this._unsub[t])continue;
-      this._unsub[t]=h.connection.subscribeMessage((m)=>{this._fc[t]=(m&&m.forecast)||[];this._fcv=(this._fcv||0)+1;this._render();},{type:'weather/subscribe_forecast',forecast_type:t,entity_id:this._cfg.entity});
+      this._unsub[t]=h.connection.subscribeMessage((m)=>{this._fc[t]=(m&&m.forecast)||[];this._fcv=(this._fcv||0)+1;try{window.localStorage.setItem('casa-wx:'+this._cfg.entity,JSON.stringify({t:Date.now(),fc:this._fc}));}catch(e){/* sem armazenamento */}this._render();},{type:'weather/subscribe_forecast',forecast_type:t,entity_id:this._cfg.entity});
       Promise.resolve(this._unsub[t]).catch(()=>{delete this._unsub[t];});}}
   _tz(){return(this._hass&&this._hass.config&&this._hass.config.time_zone)||undefined;}
   _hm(d){try{return wxFmt('pt-PT',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:this._tz()}).format(d);}catch(e){return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}}

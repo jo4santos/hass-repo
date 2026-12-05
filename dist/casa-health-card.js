@@ -1,4 +1,4 @@
-/* casa-health-card v0.4.0 — página Saúde: anéis do dia, sono, corpo, último dia de treinos (entities.workouts = sensor com atributo treinos: lista {inicio, fim, desporto, strain, kcal, fc_media, fc_max}; sem ele, último treino de entities.workout_info com atributos start/end/sport_name) e gráficos de 30 dias (recolhidos) */
+/* casa-health-card v0.4.1 — os cartões de gráficos só são carregados ao abrir os gráficos; página Saúde: anéis do dia, sono, corpo, último dia de treinos (entities.workouts = sensor com atributo treinos: lista {inicio, fim, desporto, strain, kcal, fc_media, fc_max}; sem ele, último treino de entities.workout_info com atributos start/end/sport_name) e gráficos de 30 dias (recolhidos) */
 const escH = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const numH = (v, d) => Number(v).toFixed(d == null ? 0 : d).replace('.', ',');
 const hmH = (hrs) => { const m = Math.round(Number(hrs) * 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); };
@@ -68,6 +68,7 @@ class CasaHealthCard extends HTMLElement {
     if (this._building) return;
     this._building = true;
     try {
+      if (window.__casaLazy) await window.__casaLazy();
       const helpers = await window.loadCardHelpers();
       const cards = [];
       box.innerHTML = '';

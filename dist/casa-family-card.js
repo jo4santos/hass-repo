@@ -1,4 +1,4 @@
-/* casa-family-card v0.16.6 (listas pedidas em paralelo) (tasks[].prefix, tasks_title / tasks_icon, tasks_summary: false, tasks_empty) (janelas de adicionar maiores, lista de sugestões mais alta) (shopping.icon) (shopping.heading: true = título das compras em grande) — estado da família legível à distância; leave = contador até à hora de sair (mostrador de relógio + minutos, cor por urgência) no topo da rotina da manhã; ações com icon/icon_only (placement: header = botão na faixa das tarefas); footer_link; ação add_task = folha "Tarefas para <dia>" (dia, tarefa, descrição, sugestões do histórico, plano do dia); bloco shopping = compras com folha "Lista de compras" (sugestões do histórico; shopping.suggestions = sementes); editar/apagar tarefas e compras nas folhas (lápis), ou manter premido / botão direito / tecla E numa linha do cartão; shopping.history = lista to-do com o histórico partilhado das sugestões; as duas folhas usam as mesmas linhas, botões e disposição; add_task.recurring = tarefas criadas por um automatismo ([{name, weekdays: [mon..sun], time?, entity?}]): aparecem no plano do dia como linhas só de leitura ("recorrente") enquanto o item real não existe; "Ver lista" / "Ver mais (N)" = modo de compras (ecrã inteiro no telemóvel: lista completa, toque marca como comprado, grupo "No carrinho", ecrã sempre ligado) */
+/* casa-family-card v0.17.0 (abre com os últimos dados guardados no dispositivo e atualiza a seguir) (listas pedidas em paralelo) (tasks[].prefix, tasks_title / tasks_icon, tasks_summary: false, tasks_empty) (janelas de adicionar maiores, lista de sugestões mais alta) (shopping.icon) (shopping.heading: true = título das compras em grande) — estado da família legível à distância; leave = contador até à hora de sair (mostrador de relógio + minutos, cor por urgência) no topo da rotina da manhã; ações com icon/icon_only (placement: header = botão na faixa das tarefas); footer_link; ação add_task = folha "Tarefas para <dia>" (dia, tarefa, descrição, sugestões do histórico, plano do dia); bloco shopping = compras com folha "Lista de compras" (sugestões do histórico; shopping.suggestions = sementes); editar/apagar tarefas e compras nas folhas (lápis), ou manter premido / botão direito / tecla E numa linha do cartão; shopping.history = lista to-do com o histórico partilhado das sugestões; as duas folhas usam as mesmas linhas, botões e disposição; add_task.recurring = tarefas criadas por um automatismo ([{name, weekdays: [mon..sun], time?, entity?}]): aparecem no plano do dia como linhas só de leitura ("recorrente") enquanto o item real não existe; "Ver lista" / "Ver mais (N)" = modo de compras (ecrã inteiro no telemóvel: lista completa, toque marca como comprado, grupo "No carrinho", ecrã sempre ligado) */
 const escF = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const CHECK = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 const FM_PLUS = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>';
@@ -192,16 +192,23 @@ class CasaFamilyCard extends HTMLElement {
     if (c.shopping && c.shopping.entity) ids.push(c.shopping.entity);
     if (c.shopping && c.shopping.history) ids.push(c.shopping.history);
     const sig = ids.map((i) => (h.states[i] ? h.states[i].state : '-')).join(';') + '|' + this._inWindow();
-    if (sig !== this._sig) { this._sig = sig; this._render(); this._load(); }
+    if (sig !== this._sig) { this._sig = sig; this._restore(); this._render(); this._load(); }
     if (!this._timer) this._timer = setInterval(() => { if (this._h) this.hass = this._h; }, 60000);
     if (c.leave) fmLeave.arm(this, () => this._lvTick());
   }
+  /* últimos dados guardados no dispositivo: o cartão abre preenchido e atualiza a seguir */
+  _ck() { const c = this._c, sh = c.shopping || {}; return 'casa-fam:' + c.tasks.map((t) => t.entity + '~' + (t.prefix || '')).concat([c.payments || '', sh.entity || '']).join('|'); }
+  _restore() {
+    if (this._restored || this._items !== undefined) return; this._restored = true;
+    try { const d = JSON.parse(window.localStorage.getItem(this._ck()) || 'null'); if (!d || Date.now() - d.t > 7 * 864e5) return; this._items = d.items; this._all = d.all; if (d.pays) this._pays = d.pays; if (d.shop) this._shop = d.shop; } catch (e) { /* sem armazenamento */ }
+  }
+  _store() { try { window.localStorage.setItem(this._ck(), JSON.stringify({ t: Date.now(), items: this._items, all: this._all, pays: this._pays, shop: this._shop })); } catch (e) { /* sem armazenamento */ } }
   async _load() {
     const h = this._h, day = (d) => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
     const today = day(Date.now()), out = [], all = [];
     /* todas as listas pedidas ao mesmo tempo (antes: uma de cada vez) */
-    const pre = {}, get = (e) => (pre[e] || (pre[e] = h.callWS({ type: 'todo/item/list', entity_id: e }))), sh0 = this._c.shopping;
-    for (const e of this._c.tasks.map((t) => t.entity).concat([this._c.payments, sh0 && sh0.entity, sh0 && sh0.entity && sh0.history && !this._hbusy ? sh0.history : null])) if (e) get(e).catch(() => {});
+    let bad = false; const pre = {}, get = (e) => (pre[e] || (pre[e] = h.callWS({ type: 'todo/item/list', entity_id: e }))), sh0 = this._c.shopping;
+    for (const e of this._c.tasks.map((t) => t.entity).concat([this._c.payments, sh0 && sh0.entity, sh0 && sh0.entity && sh0.history && !this._hbusy ? sh0.history : null])) if (e) get(e).catch(() => { bad = true; });
     for (const t of this._c.tasks) {
       try {
         const r = await get(t.entity);
@@ -236,6 +243,7 @@ class CasaFamilyCard extends HTMLElement {
       try { const r = await get(sh.entity); this._shop = ((r && r.items) || []).map((it) => ({ uid: it.uid, name: it.summary, done: it.status === 'completed', cat: it.completed || '', desc: it.description || '', ext: !!(it.due || it.description) })); this._shopLearn(); } catch (e) { if (!this._shop) this._shop = []; }
       if (sh.history && !this._hbusy) { try { const r = await get(sh.history); this._histApply((r && r.items) || []); } catch (e) { console.debug('casa-family-card: histórico não lido', e); } }
     }
+    if (!bad) this._store();
     this._render(); this._shopSync(); this._taskSync();
   }
   _lvState() { return this._inWindow() ? fmLeave.state(this._c.leave, this._c.window_start) : null; }

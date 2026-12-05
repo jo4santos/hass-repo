@@ -48,6 +48,12 @@ const REST = [
 const load = (u) => import(new URL(u, import.meta.url).href).catch((e) => console.error("casa-cards: failed to load " + u, e));
 (async () => {{ for (const u of ORDERED) await load(u); }})();
 REST.forEach(load);
+/* Heavy third-party cards (charts) are not dashboard resources: they load on demand (casa-health-card) and on every dashboard other than Casa / Controladores. */
+const LAZY = ["/local/community/apexcharts-card/apexcharts-card.js", "/local/community/button-card/button-card.js", "/local/community/mini-graph-card/mini-graph-card-bundle.js"];
+let lazy = null;
+window.__casaLazy = () => lazy || (lazy = Promise.all(LAZY.map((u) => import(u + "?v={version}").catch((e) => console.error("casa-cards: failed to load " + u, e)))));
+const lazyCheck = () => {{ if (!/^\\/(casa-v2|controlo-v2)(\\/|$)/.test(location.pathname)) window.__casaLazy(); }};
+lazyCheck(); window.addEventListener("location-changed", lazyCheck); window.addEventListener("popstate", lazyCheck);
 console.info("casa-cards v{version}: " + (ORDERED.length + REST.length) + " cards");
 """,
         encoding="utf-8",
