@@ -1,4 +1,4 @@
-// casa-tablet-style v0.6.1 — CSS partilhado dos cartões de tablet de parede (casa-room-card, casa-floor-card, casa-launcher-card); ação Anunciar na navegação, bloco Família do piso
+// casa-tablet-style v0.6.2 — botões de volume; CSS partilhado dos cartões de tablet de parede (casa-room-card, casa-floor-card, casa-launcher-card); ação Anunciar na navegação, bloco Família do piso
 window.__casaTablet = window.__casaTablet || {};
 window.__casaTablet.CSS = `
 :host{display:block}
@@ -102,6 +102,9 @@ input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--y);cursor:p
 .vol{display:flex;align-items:center;gap:12px;height:56px}
 .vol input{flex:1;height:56px;accent-color:var(--primary-color)}
 .vol ha-icon{color:var(--secondary-text-color)}
+.vol .vb{width:48px;height:48px}
+.vol .vb:disabled{opacity:.4}
+.vol .vb ha-icon{color:inherit}
 .vv{flex:none;width:64px;display:flex;flex-direction:column;align-items:flex-end;font-size:14px;color:var(--secondary-text-color)}
 .vv b{font-size:16px;font-weight:600;color:var(--primary-text-color);font-variant-numeric:tabular-nums}
 .src{display:flex;gap:8px;overflow:hidden}

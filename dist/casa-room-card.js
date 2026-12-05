@@ -1,4 +1,4 @@
-// casa-room-card v0.8.0 — fontes de som com `card` (ex.: Histórias) abrem dentro do bloco Som, por baixo dos botões, em vez de numa janela; controlador de divisão para tablets de parede, fluido de 360 a 1280 px (precisa de casa-tablet-style e casa-tablet-base); announce = anúncios de voz (destino inicial = coluna desta divisão; announce_room:false mantém o da configuração)
+// casa-room-card v0.9.0 — botões − e + junto às barras de volume (passos de 5%); fontes de som com `card` (ex.: Histórias) abrem dentro do bloco Som, por baixo dos botões, em vez de numa janela; controlador de divisão para tablets de parede, fluido de 360 a 1280 px (precisa de casa-tablet-style e casa-tablet-base); announce = anúncios de voz (destino inicial = coluna desta divisão; announce_room:false mantém o da configuração)
 (() => {
 const start = (T) => {
 const { Base, esc, ic, num, deg, deg0, cap } = T;
@@ -83,7 +83,7 @@ return `<section class="snd" aria-label="Som">
 <div class="tr"><button class="ib" data-a="mp" data-s="media_previous_track" ${dead ? 'disabled' : ''} aria-label="Anterior">${ic('mdi:skip-previous')}</button>
 <button class="ib pri" data-a="mp" data-s="media_play_pause" ${dead ? 'disabled' : ''} aria-label="${playing ? 'Pausar' : 'Reproduzir'}">${ic(playing ? 'mdi:pause' : 'mdi:play')}</button>
 <button class="ib" data-a="mp" data-s="media_next_track" ${dead ? 'disabled' : ''} aria-label="Seguinte">${ic('mdi:skip-next')}</button></div></div>
-<div class="vol">${ic('mdi:volume-medium')}<input type="range" min="0" max="100" step="1" value="${v}" data-vol="${esc(c.volume)}" ${vs ? '' : 'disabled'} aria-label="Volume da casa"><span class="vv"><b>${v}%</b><span>casa</span></span></div>
+<div class="vol"><button class="ib vb" data-a="vstep" data-d="-5" data-vt="${esc(c.volume)}" ${vs ? '' : 'disabled'} aria-label="Baixar o volume da casa">${ic('mdi:volume-minus')}</button><input type="range" min="0" max="100" step="1" value="${v}" data-vol="${esc(c.volume)}" ${vs ? '' : 'disabled'} aria-label="Volume da casa"><button class="ib vb" data-a="vstep" data-d="5" data-vt="${esc(c.volume)}" ${vs ? '' : 'disabled'} aria-label="Subir o volume da casa">${ic('mdi:volume-plus')}</button><span class="vv"><b>${v}%</b><span>casa</span></span></div>
 ${src ? `<div class="src">${src}</div>` : ''}
 ${this._ui.src != null ? '<div class="inl" style="margin-top:8px;min-width:0"><slot name="emb"><span class="st">A carregar…</span></slot></div>' : ''}
 </section>`;
@@ -116,7 +116,7 @@ pi = !o.piOk ? t('pi', 'mdi:power', 'Controlador', 'Indisponível', { bad: true 
 const solo = t('solo', 'mdi:target-variant', 'Só aqui', o.off ? 'Coluna sem ligação' : this._ui.flash === 'os' + i ? 'Feito' : 'Silencia as outras divisões', { bad: o.off });
 const apart = t('apart', o.apart ? 'mdi:home-import-outline' : 'mdi:eject', o.apart ? 'Voltar à casa' : 'Tocar à parte', o.off ? 'Coluna sem ligação' : o.apart ? 'Esta coluna está à parte' : 'Separa esta coluna da casa', { bad: o.off, on: o.apart });
 return `<div class="grid mg">${bt}${pi}${solo}${apart}</div>
-<div class="vol${o.apart ? '' : ' off'}">${ic('mdi:volume-medium')}<input type="range" min="0" max="100" step="1" value="${o.vol}" data-rvol="${esc(k.entity)}" ${o.apart ? '' : 'disabled'} aria-label="Volume desta coluna (só quando toca à parte)"><span class="vv"><b>${o.vol}%</b><span>${o.apart ? 'aqui' : 'à parte'}</span></span></div>`;
+<div class="vol${o.apart ? '' : ' off'}"><button class="ib vb" data-a="vstep" data-d="-5" data-rt="${esc(k.entity)}" ${o.apart ? '' : 'disabled'} aria-label="Baixar o volume desta coluna">${ic('mdi:volume-minus')}</button><input type="range" min="0" max="100" step="1" value="${o.vol}" data-rvol="${esc(k.entity)}" ${o.apart ? '' : 'disabled'} aria-label="Volume desta coluna (só quando toca à parte)"><button class="ib vb" data-a="vstep" data-d="5" data-rt="${esc(k.entity)}" ${o.apart ? '' : 'disabled'} aria-label="Subir o volume desta coluna">${ic('mdi:volume-plus')}</button><span class="vv"><b>${o.vol}%</b><span>${o.apart ? 'aqui' : 'à parte'}</span></span></div>`;
 }
 /* fila de reprodução (mass_queue): lida ao abrir, quando a faixa muda (com atraso) e depois de ações; nunca mais de uma leitura automática por 10 s */
 _qKey() { const e = this._leader(), L = this._s(e); return L ? [e, L.attributes.media_content_id, L.attributes.media_title].join('|') : ''; }
@@ -206,6 +206,11 @@ if (a === 'mod') { const m = c.modules[i], on = this._on(m.entity); const list =
 if (a === 'cov') { const m = c.modules[i], s = this._s(m.entity), p = num(s.attributes.current_position), d = Number(el.dataset.d); if (p == null) return this._svc(d > 0 ? 'cover.open_cover' : 'cover.close_cover', {}, m.entity); return this._svc('cover.set_cover_position', { position: Math.min(100, Math.max(0, Math.round(p + d * (m.step || 25)))) }, m.entity); }
 if (a === 'conf') { const m = c.modules[i]; return this._twice('m' + i, () => this._run(m.action)); }
 if (a === 'mp') return this._svc('media_player.' + el.dataset.s, {}, this._leader());
+if (a === 'vstep') {
+const d = Number(el.dataset.d), inp = el.parentElement.querySelector('input[type=range]'), cur = inp ? Number(inp.value) : 0, nv = Math.max(0, Math.min(100, Math.round(cur / 5) * 5 === cur ? cur + d : (d > 0 ? Math.ceil(cur / 5) * 5 : Math.floor(cur / 5) * 5)));
+if (inp) { inp.value = nv; const b = el.parentElement.querySelector('.vv b'); if (b) b.textContent = nv + '%'; }
+return el.dataset.vt ? this._svc('input_number.set_value', { value: nv }, el.dataset.vt) : this._svc('media_player.volume_set', { volume_level: nv / 100 }, el.dataset.rt);
+}
 if (a === 'spk') { const k = c.sound.speakers[i], on = num(this._s(k.entity).attributes.volume_level) > 0; return on ? this._svc('media_player.volume_set', { volume_level: 0 }, k.entity) : this._svc(c.sound.join_script || 'script.coluna_juntar', { coluna: k.entity }); }
 if (a === 'src') {
 const s = c.sound.sources[i];
