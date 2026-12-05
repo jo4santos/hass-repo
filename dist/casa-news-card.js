@@ -1,4 +1,4 @@
-/* casa-news-card v0.4.0 — folha sem acordeões: separadores por tema («Destaques» + um por tema) e notícias sempre abertas (título, resumo, fontes e ouvir); temas editáveis na folha («Temas»: remover, sugestões e tema novo; script.noticias_temas_guardar, sensor.noticias_temas); notícias do dia por tema (geradas pelo script.noticias_gerar e guardadas em sensor.noticias_do_dia / sensor.noticias_do_dia_mais).
+/* casa-news-card v0.5.0 — painel de notícias: em ecrãs largos, barra lateral com os temas e as ações, notícia de abertura em destaque e as restantes em grelha; no telemóvel, separadores no topo e cartões; folha sem acordeões: separadores por tema («Destaques» + um por tema) e notícias sempre abertas (título, resumo, fontes e ouvir); temas editáveis na folha («Temas»: remover, sugestões e tema novo; script.noticias_temas_guardar, sensor.noticias_temas); notícias do dia por tema (geradas pelo script.noticias_gerar e guardadas em sensor.noticias_do_dia / sensor.noticias_do_dia_mais).
    Cartão baixo com os títulos; ao tocar abre a folha com a lista por tema: «Destaques» mostra a notícia principal de cada tema; cada separador de tema mostra todas as notícias desse tema, já abertas.
    «Ouvir» anuncia o boletim nas colunas (script.noticias_anunciar) e «Atualizar» volta a gerar.
    Configuração: entity, more_entity, generate_script, announce_script, title, rows (títulos no cartão, 3), exclude (ids de temas a não mostrar no cartão),
@@ -58,34 +58,68 @@ const SHEET_CSS = `:host{all:initial;position:fixed;inset:0;z-index:2147483000;d
 *{box-sizing:border-box}
 ${BASE}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.55)}
-.sheet{position:fixed;left:0;right:0;bottom:0;max-height:92vh;max-height:92dvh;overflow:hidden;display:flex;flex-direction:column;gap:12px;padding:18px 16px calc(16px + env(safe-area-inset-bottom,0px));background:var(--ha-card-background,var(--card-background-color,#24273a));color:var(--primary-text-color);border:1px solid var(--divider-color);border-bottom:0;border-radius:20px 20px 0 0;font-size:15px;line-height:1.35;outline:none}
-@media (min-width:600px){.sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:600px;max-width:calc(100vw - 32px);max-height:calc(100vh - 48px);padding:20px;border:1px solid var(--divider-color);border-radius:20px}}
-.top{flex:none;display:flex;align-items:center;gap:12px;min-height:44px}
-.top .tl{display:flex;flex-direction:column;gap:2px;min-width:0;margin-right:auto}
-.x{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--secondary-background-color)}
+.sheet{position:fixed;left:0;right:0;bottom:0;height:94vh;height:94dvh;overflow:hidden;display:flex;flex-direction:column;gap:12px;padding:18px 16px 0;background:var(--ha-card-background,var(--card-background-color,#24273a));color:var(--primary-text-color);border:1px solid var(--divider-color);border-bottom:0;border-radius:24px 24px 0 0;font-size:15px;line-height:1.35;outline:none}
+.x{position:absolute;top:14px;right:14px;z-index:2;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--secondary-background-color)}
 .x ha-icon{--mdc-icon-size:20px}
-.bar{flex:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.dest{flex:none;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--primary-text-color) 6%,transparent)}
+.side{flex:none;display:flex;flex-direction:column;gap:12px;min-width:0}
+.top{display:flex;align-items:center;min-height:44px;padding-right:52px}
+.top .tl{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bar{display:flex;gap:8px;align-items:center;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px}
+.bar::-webkit-scrollbar,.tabs::-webkit-scrollbar{display:none}
+.tabs{order:3;display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -16px;padding:2px 16px;border-bottom:1px solid var(--divider-color)}
+.tab{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 4px;margin-right:12px;font-size:15px;font-weight:500;color:var(--secondary-text-color);white-space:nowrap;border-bottom:2px solid transparent}
+.tab ha-icon{--mdc-icon-size:18px;flex:none}
+.tab .tc{display:none}
+.tab.on{color:var(--primary-text-color);font-weight:600;border-bottom-color:var(--primary-color)}
+.tab.on ha-icon{color:var(--primary-color)}
+.main{flex:1 1 auto;min-height:0;min-width:0;display:flex;flex-direction:column;gap:12px}
+.dest{flex:none;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:color-mix(in srgb,var(--primary-text-color) 6%,transparent)}
 .dest .chips{display:flex;flex-wrap:wrap;gap:8px}
 .msg{flex:none;font-size:13px;color:var(--secondary-text-color);min-height:18px}
 .msg.err{color:var(--error-color,#ed8796)}
-.body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;margin:0 -4px;padding:0 4px 4px}
-.tabs{flex:none;display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -16px;padding:2px 16px}
-.tabs::-webkit-scrollbar{display:none}
-.tabs .chip{flex:none;white-space:nowrap}
-.tabs .chip.on{background:var(--primary-color);color:var(--text-primary-color,#181926);font-weight:600}
-.thh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 0 8px}
-.art{display:flex;flex-direction:column;gap:6px;padding:14px 0;border-top:1px solid var(--divider-color)}
-.art:first-child,.thh+.art{border-top:0;padding-top:4px}
-.art .lbl{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;min-height:32px;font-size:13px;font-weight:600;color:var(--secondary-text-color)}
-.art .lbl ha-icon{--mdc-icon-size:16px}
-.art .ah{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:start;gap:8px}
-.art .tt{margin:0;font-size:17px;font-weight:600;line-height:1.3;overflow-wrap:anywhere;padding-top:2px}
-.art p{margin:0;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
-.art .src{font-size:13px;color:var(--secondary-text-color)}
-.ib{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--secondary-text-color);background:var(--secondary-background-color)}
-.ib ha-icon{--mdc-icon-size:20px}
-.ed{flex:none;display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--primary-text-color) 6%,transparent);max-height:44vh;overflow:auto;overscroll-behavior:contain}
+.body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;margin:0 -16px;padding:2px 16px calc(20px + env(safe-area-inset-bottom,0px));scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--primary-text-color) 18%,transparent) transparent}
+.mh{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.mtl{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mt{display:none;margin:0;font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.art{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:18px;background:color-mix(in srgb,var(--primary-text-color) 5%,transparent);min-width:0}
+.art .lbl{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;min-height:28px;padding:0 10px 0 8px;margin-bottom:2px;border-radius:999px;background:color-mix(in srgb,var(--primary-color) 16%,transparent);color:var(--primary-color);font-size:12px;font-weight:600;letter-spacing:.02em}
+.art .lbl ha-icon{--mdc-icon-size:14px}
+.art .tt{margin:0;font-size:17px;font-weight:600;line-height:1.3;letter-spacing:-.005em;overflow-wrap:anywhere}
+.art p{margin:0;font-size:15px;line-height:1.5;color:color-mix(in srgb,var(--primary-text-color) 82%,transparent);overflow-wrap:anywhere}
+.art .af{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding-top:4px}
+.art .src{font-size:12px;color:var(--secondary-text-color);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.art.hero{background:color-mix(in srgb,var(--primary-color) 10%,transparent)}
+.art.hero .tt{font-size:21px;line-height:1.22;letter-spacing:-.015em}
+.ib{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--primary-text-color);background:color-mix(in srgb,var(--primary-text-color) 9%,transparent)}
+.ib ha-icon{--mdc-icon-size:18px}
+@media (min-width:900px){
+.sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:min(1120px,calc(100vw - 48px));height:min(820px,calc(100vh - 48px));flex-direction:row;gap:0;padding:0;border:1px solid var(--divider-color);border-radius:24px}
+.x{top:20px;right:20px}
+.side{width:264px;gap:20px;padding:24px 16px 20px;border-right:1px solid var(--divider-color);background:color-mix(in srgb,var(--primary-text-color) 3%,transparent)}
+.top{padding:0 8px}
+.top h2{font-size:22px}
+.tabs{order:0;flex:1 1 auto;min-height:0;flex-direction:column;gap:2px;overflow:hidden auto;margin:0;padding:0;border-bottom:0}
+.tab{width:100%;min-height:44px;margin:0;padding:0 12px;gap:12px;border-radius:12px;border-bottom:0}
+.tab .tn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tab .tc{display:inline;font-size:12px;font-weight:500;color:var(--secondary-text-color);font-variant-numeric:tabular-nums}
+.tab:hover{background:color-mix(in srgb,var(--primary-text-color) 5%,transparent)}
+.tab.on{background:color-mix(in srgb,var(--primary-color) 16%,transparent)}
+.bar{flex-direction:column;align-items:stretch;gap:8px;overflow:visible;margin:0;padding:0}
+.bar .chip{justify-content:center}
+.main{padding:24px 0 0 28px;gap:14px}
+.main>.ed,.main>.dest,.main>.msg{margin-right:80px}
+.body{margin:0;padding:0 28px 28px 0;gap:18px}
+.mh{padding-right:60px;min-height:48px}
+.mt{display:block}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.art{padding:20px}
+.art.hero{grid-column:1/-1;padding:28px;gap:12px}
+.art.hero .tt{font-size:30px;line-height:1.15;letter-spacing:-.02em;max-width:26ch}
+.art.hero p{font-size:17px;line-height:1.55;max-width:68ch}
+}
+@media (min-width:600px) and (max-width:899px){.sheet{left:50%;right:auto;transform:translateX(-50%);width:min(680px,calc(100vw - 32px))}}
+.ed{flex:none;display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:16px;background:color-mix(in srgb,var(--primary-text-color) 6%,transparent);max-height:44vh;overflow:auto;overscroll-behavior:contain}
 .ed .chips{display:flex;flex-wrap:wrap;gap:8px}
 .ed .chip{padding:0 12px 0 14px}
 .ed .chip.sg{padding:0 14px 0 10px;background:transparent;border:1px solid var(--divider-color)}
@@ -210,7 +244,8 @@ class CasaNewsCard extends HTMLElement {
     const sr = ov.attachShadow({ mode: 'open' });
     sr.addEventListener('click', (e) => this._sheetClick(e));
     sr.addEventListener('input', (e) => { const t = e.target; if (t && t.id === 'nw') this._new = t.value; });
-    sr.addEventListener('keydown', (e) => { if (e.key === 'Tab') this._trap(e); if (e.key === 'Enter' && e.target && e.target.id === 'nw') { e.preventDefault(); this._addNew(); } if (e.key !== 'Escape') e.stopPropagation(); });
+    sr.addEventListener('pointerdown', () => { this._kbd = false; });
+    sr.addEventListener('keydown', (e) => { this._kbd = true; if (e.key === 'Tab') this._trap(e); if (e.key === 'Enter' && e.target && e.target.id === 'nw') { e.preventDefault(); this._addNew(); } if (e.key !== 'Escape') e.stopPropagation(); });
     document.body.appendChild(ov);
     if (typeof ov.showPopover === 'function') { try { ov.setAttribute('popover', 'manual'); ov.showPopover(); } catch (err) { ov.removeAttribute('popover'); } }
     this._ov = ov; this._sr = sr; this._dest = !!dest; this._pend = null; this._psig = '';
@@ -236,10 +271,10 @@ class CasaNewsCard extends HTMLElement {
     if (!dests.length) { this._announce('texto', null, texto); return; }
     this._pend = { texto, label }; this._dest = true; this._edit = false; this._psig = ''; this._paint();
   }
-  _item(key, n, tema) {
-    return '<article class="art">' + (tema ? '<button type="button" class="lbl" data-tab="' + esc(tema.id) + '"><ha-icon icon="' + ico(tema.icone, 'mdi:newspaper-variant-outline') + '"></ha-icon>' + esc(tema.nome) + '<ha-icon icon="mdi:chevron-right"></ha-icon></button>' : '')
-      + '<div class="ah"><h3 class="tt">' + esc(n.titulo) + '</h3><button type="button" class="ib" data-say="' + esc(key) + '" aria-label="Ouvir esta notícia" title="Ouvir esta notícia"><ha-icon icon="mdi:volume-high"></ha-icon></button></div>'
-      + '<p>' + esc(n.resumo) + '</p>' + (this._src(n) ? '<span class="src">' + esc(this._src(n)) + '</span>' : '') + '</article>';
+  _item(key, n, tema, hero) {
+    return '<article class="art' + (hero ? ' hero' : '') + '">' + (tema ? '<button type="button" class="lbl" data-tab="' + esc(tema.id) + '"><ha-icon icon="' + ico(tema.icone, 'mdi:newspaper-variant-outline') + '"></ha-icon>' + esc(tema.nome) + '</button>' : '')
+      + '<h3 class="tt">' + esc(n.titulo) + '</h3><p>' + esc(n.resumo) + '</p>'
+      + '<div class="af"><span class="src">' + esc(this._src(n) || '') + '</span><button type="button" class="ib" data-say="' + esc(key) + '" aria-label="Ouvir esta notícia" title="Ouvir esta notícia"><ha-icon icon="mdi:volume-high"></ha-icon></button></div></article>';
   }
   _paint() {
     const sr = this._sr; if (!sr) return; const c = this._c, temas = this._temas(), busy = this._busy();
@@ -250,25 +285,33 @@ class CasaNewsCard extends HTMLElement {
     const body = sr.querySelector('.body'); const top = body ? body.scrollTop : 0;
     const dests = Array.isArray(c.destinations) ? c.destinations.filter((d) => d && d.name) : [];
     const cur = temas.find((t) => t.id === this._tab) || null; if (!cur) this._tab = '';
-    const tabs = temas.length ? '<div class="tabs" role="tablist"><button type="button" class="chip' + (cur ? '' : ' on') + '" role="tab" aria-selected="' + !cur + '" data-tab=""><ha-icon icon="mdi:star-outline"></ha-icon>Destaques</button>'
-      + temas.map((t) => '<button type="button" class="chip' + (cur === t ? ' on' : '') + '" role="tab" aria-selected="' + (cur === t) + '" data-tab="' + esc(t.id) + '"><ha-icon icon="' + ico(t.icone, 'mdi:newspaper-variant-outline') + '"></ha-icon>' + esc(t.nome) + '</button>').join('') + '</div>' : '';
-    let list;
+    const cnt = (t) => t.noticias.length + this._mais(t.id).length;
+    const tabs = temas.length ? '<nav class="tabs" role="tablist" aria-label="Temas"><button type="button" class="tab' + (cur ? '' : ' on') + '" role="tab" aria-selected="' + !cur + '" data-tab=""><ha-icon icon="mdi:star-four-points-outline"></ha-icon><span class="tn">Destaques</span></button>'
+      + temas.map((t) => '<button type="button" class="tab' + (cur === t ? ' on' : '') + '" role="tab" aria-selected="' + (cur === t) + '" data-tab="' + esc(t.id) + '"><ha-icon icon="' + ico(t.icone, 'mdi:newspaper-variant-outline') + '"></ha-icon><span class="tn">' + esc(t.nome) + '</span>' + (cnt(t) ? '<span class="tc">' + cnt(t) + '</span>' : '') + '</button>').join('') + '</nav>' : '';
+    let arts, head;
     if (cur) {
-      const all = cur.noticias.map((n, i) => this._item(cur.id + ':' + i, n)).concat(this._mais(cur.id).map((n, i) => this._item(cur.id + ':m' + i, n)));
-      list = all.length ? '<div class="thh"><span class="cap">' + all.length + (all.length === 1 ? ' notícia' : ' notícias') + '</span><button type="button" class="chip" data-sayth="' + esc(cur.id) + '"><ha-icon icon="mdi:volume-high"></ha-icon>Ouvir este tema</button></div>' + all.join('')
-        : '<span class="cap none">' + (cur.novo ? (busy ? 'A procurar as notícias deste tema…' : 'Ainda sem notícias. Aparecem na próxima atualização.') : 'Sem notícias neste tema.') + '</span>';
-    } else list = temas.filter((t) => t.noticias.length).map((t) => this._item(t.id + ':0', t.noticias[0], t)).join('');
+      arts = cur.noticias.map((n, i) => this._item(cur.id + ':' + i, n, null, i === 0)).concat(this._mais(cur.id).map((n, i) => this._item(cur.id + ':m' + i, n)));
+      head = '<div class="mh"><div class="mtl"><h3 class="mt">' + esc(cur.nome) + '</h3><span class="cap">' + (arts.length ? arts.length + (arts.length === 1 ? ' notícia' : ' notícias') : (cur.novo ? (busy ? 'A procurar as notícias deste tema…' : 'Ainda sem notícias. Aparecem na próxima atualização.') : 'Sem notícias neste tema.')) + '</span></div>'
+        + (arts.length ? '<button type="button" class="chip" data-sayth="' + esc(cur.id) + '"><ha-icon icon="mdi:volume-high"></ha-icon>Ouvir este tema</button>' : '') + '</div>';
+    } else {
+      arts = temas.filter((t) => t.noticias.length).map((t, i) => this._item(t.id + ':0', t.noticias[0], t, i === 0));
+      head = '<div class="mh"><div class="mtl"><h3 class="mt">Destaques</h3><span class="cap">' + (arts.length ? 'A notícia principal de cada tema' : '') + '</span></div></div>';
+    }
+    const list = arts.length ? '<div class="grid">' + arts.join('') + '</div>' : '';
     sr.innerHTML = '<style>' + SHEET_CSS + '</style><div class="scrim" data-act="close"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="' + esc(c.title) + '" tabindex="-1" style="font-family:' + esc(this._font) + ';color-scheme:' + (this._dark ? 'dark' : 'light') + '">'
-      + '<div class="top"><div class="tl"><h2>' + esc(c.title) + '</h2><span class="cap">' + esc(busy ? 'A atualizar… pode demorar alguns minutos' : this._when()) + '</span></div><button type="button" class="x" data-act="close" aria-label="Fechar"><ha-icon icon="mdi:close"></ha-icon></button></div>'
+      + '<button type="button" class="x" data-act="close" aria-label="Fechar"><ha-icon icon="mdi:close"></ha-icon></button>'
+      + '<div class="side"><div class="top"><div class="tl"><h2>' + esc(c.title) + '</h2><span class="cap">' + esc(busy ? 'A atualizar… pode demorar alguns minutos' : this._when()) + '</span></div></div>'
+      + tabs
       + '<div class="bar"><button type="button" class="chip pri" data-act="hear"' + (temas.length ? '' : ' disabled') + ' aria-expanded="' + this._dest + '"><ha-icon icon="mdi:volume-high"></ha-icon>Ouvir nas colunas</button>'
       + '<button type="button" class="chip" data-act="refresh"' + (busy ? ' disabled' : '') + '><ha-icon icon="mdi:refresh"></ha-icon>' + (busy ? 'A atualizar…' : 'Atualizar') + '</button>'
-      + '<button type="button" class="chip" data-act="edit" aria-expanded="' + this._edit + '"><ha-icon icon="mdi:tune-variant"></ha-icon>Temas</button></div>'
+      + '<button type="button" class="chip" data-act="edit" aria-expanded="' + this._edit + '"><ha-icon icon="mdi:tune-variant"></ha-icon>Temas</button></div></div>'
+      + '<div class="main">'
       + (this._edit ? this._editor() : '')
       + (this._dest && dests.length ? '<div class="dest"><span class="cap">' + esc(this._pend ? 'Onde queres ouvir: ' + this._pend.label + '?' : 'Onde queres ouvir o boletim?') + '</span><div class="chips">' + dests.map((d, i) => '<button type="button" class="chip" data-dest="' + i + '"><ha-icon icon="' + ico(d.icon, 'mdi:speaker') + '"></ha-icon>' + esc(d.name) + '</button>').join('') + '</div></div>' : '')
       + (this._msg ? '<div class="msg' + (this._err ? ' err' : '') + '" role="status">' + esc(this._msg) + '</div>' : '')
-      + tabs + '<div class="body">' + (list || '<span class="cap none">' + (busy ? 'A procurar as notícias de hoje…' : 'Ainda não há notícias. Toca em «Atualizar».') + '</span>') + '</div></div>';
+      + '<div class="body">' + (temas.length ? head : '') + (list || (temas.length && cur ? '' : '<span class="cap none">' + (busy ? 'A procurar as notícias de hoje…' : 'Ainda não há notícias. Toca em «Atualizar».') + '</span>')) + '</div></div></div>';
     const nb = sr.querySelector('.body'); if (nb) nb.scrollTop = top;
-    const again = keep ? sr.querySelector(keep) : null; const f = again || sr.querySelector('.sheet'); if (f && f.focus) f.focus({ preventScroll: true });
+    const again = keep && (this._kbd || keep === '#nw') ? sr.querySelector(keep) : null; const f = again || sr.querySelector('.sheet'); if (f && f.focus) f.focus({ preventScroll: true });
     if (again && again.id === 'nw' && caret != null) { try { again.setSelectionRange(caret, caret); } catch (e) { /* */ } }
   }
   _editor() {
@@ -291,7 +334,7 @@ class CasaNewsCard extends HTMLElement {
     if (d.sg != null) { const t = SUGG.find((x) => x.id === d.sg); if (t) this._addT(Object.assign({}, t)); return; }
     if (d.act === 'add') { this._addNew(); return; }
     if (d.act === 'edit') { this._edit = !this._edit; this._dest = false; this._pend = null; this._paint(); return; }
-    if (d.tab != null) { this._tab = d.tab; this._paint(); const b = this._sr.querySelector('.body'); if (b) b.scrollTop = 0; const on = this._sr.querySelector('.tabs .on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); return; }
+    if (d.tab != null) { this._tab = d.tab; this._paint(); const b = this._sr.querySelector('.body'); if (b) b.scrollTop = 0; const on = this._sr.querySelector('.tabs .on'), tb = this._sr.querySelector('.tabs'); if (on && tb && tb.scrollWidth > tb.clientWidth) tb.scrollLeft = on.offsetLeft - (tb.clientWidth - on.offsetWidth) / 2; return; }
     if (d.say != null) { const n = this._find(d.say); if (n) this._hear(this._txt(n), '«' + n.titulo + '»'); return; }
     if (d.sayth != null) {
       const t = this._temas().find((x) => x.id === d.sayth); if (!t) return;
