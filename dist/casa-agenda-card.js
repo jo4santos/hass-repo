@@ -1,4 +1,4 @@
-/* casa-agenda-card v0.4.2 — agenda de hoje e amanha a partir de calendarios; marcador da hora atual e tempo que falta (countdown: 'next'|'all'|false); toque num evento = detalhe (com Apagar), botao "Novo evento" com prefixo automatico pelas pessoas */
+/* casa-agenda-card v0.4.3 — desempenho: formatadores de data reutilizados, sem redesenho a cada mudança de estado, atualiza ao voltar à app; agenda de hoje e amanha a partir de calendarios; marcador da hora atual e tempo que falta (countdown: 'next'|'all'|false); toque num evento = detalhe (com Apagar), botao "Novo evento" com prefixo automatico pelas pessoas */
 const AG_MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const AG_ICON={'clear-night':'mdi:weather-night','cloudy':'mdi:weather-cloudy','fog':'mdi:weather-fog','hail':'mdi:weather-hail','lightning':'mdi:weather-lightning','lightning-rainy':'mdi:weather-lightning-rainy','partlycloudy':'mdi:weather-partly-cloudy','pouring':'mdi:weather-pouring','rainy':'mdi:weather-rainy','snowy':'mdi:weather-snowy','snowy-rainy':'mdi:weather-snowy-rainy','sunny':'mdi:weather-sunny','windy':'mdi:weather-windy','windy-variant':'mdi:weather-windy-variant'};
 const agEsc=(s)=>String(s==null?'':s).replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -61,6 +61,7 @@ input:disabled{opacity:.45}
 .extra{display:flex;flex-direction:column;gap:14px}
 [hidden]{display:none !important}
 `;
+const AG_FMT={};const agFmt=(l,o)=>{const k=l+'|'+(o.timeZone||'')+'|'+Object.keys(o).join(',');return AG_FMT[k]||(AG_FMT[k]=new Intl.DateTimeFormat(l,o));};
 class CasaAgendaCard extends HTMLElement{
   constructor(){super();this.attachShadow({mode:'open'});this._ev=null;this._err=false;this._sig='';this._daily=[];this._list=[];
     this.shadowRoot.addEventListener('click',(e)=>this._click(e));
@@ -73,14 +74,15 @@ class CasaAgendaCard extends HTMLElement{
     this._sig='';}
   getCardSize(){return 6;}
   getGridOptions(){return{columns:'full',rows:'auto'};}
-  set hass(h){const first=!this._hass;this._hass=h;if(first){this._start();}this._render();}
+  set hass(h){const first=!this._hass;this._hass=h;if(first){this._start();}const m=Math.floor(Date.now()/60000);if(first||m!==this._hm0||this._can0!==(this._creatable().length>0)){this._hm0=m;this._can0=this._creatable().length>0;this._render();}}
   connectedCallback(){this._start();this._render();}
-  disconnectedCallback(){clearInterval(this._timer);this._timer=null;clearInterval(this._tick);this._tick=null;clearTimeout(this._again);this._closeSheet(false);if(this._unsub){const p=this._unsub;this._unsub=null;Promise.resolve(p).then((u)=>{if(typeof u==='function')u();}).catch(()=>{});}}
+  disconnectedCallback(){clearInterval(this._timer);this._timer=null;if(this._vis){document.removeEventListener('visibilitychange',this._vis);this._vis=null;}clearInterval(this._tick);this._tick=null;clearTimeout(this._again);this._closeSheet(false);if(this._unsub){const p=this._unsub;this._unsub=null;Promise.resolve(p).then((u)=>{if(typeof u==='function')u();}).catch(()=>{});}}
   _start(){const h=this._hass;if(!h||!this._cfg||this.isConnected===false)return;
     if(!this._timer){this._fetch();this._timer=setInterval(()=>this._fetch(),Math.max(1,Number(this._cfg.refresh_minutes)||5)*60000);}
     if(!this._tick)this._tick=setInterval(()=>this._render(),60000);
+    if(!this._vis){this._vis=()=>{if(!document.hidden&&this.isConnected&&Date.now()-(this._at||0)>60000)this._fetch();this._render();};document.addEventListener('visibilitychange',this._vis);}
     if(this._cfg.weather&&!this._unsub&&h.connection){this._unsub=h.connection.subscribeMessage((m)=>{this._daily=(m&&m.forecast)||[];this._v=(this._v||0)+1;this._render();},{type:'weather/subscribe_forecast',forecast_type:'daily',entity_id:this._cfg.weather});Promise.resolve(this._unsub).catch(()=>{this._unsub=null;});}}
-  async _fetch(){const h=this._hass;if(!h||!h.callApi)return;const now=Date.now();
+  async _fetch(){const h=this._hass;if(!h||!h.callApi)return;const now=Date.now();this._at=now;
     const q='?start='+encodeURIComponent(new Date(now-36*3600000).toISOString())+'&end='+encodeURIComponent(new Date(now+60*3600000).toISOString());
     const res=await Promise.all(this._cals.map((c)=>h.callApi('GET','calendars/'+c.entity+q).then((r)=>({ok:true,r:r||[],cal:c.entity}),()=>({ok:false,r:[],cal:c.entity}))));
     const seen={},out=[];
@@ -89,8 +91,8 @@ class CasaAgendaCard extends HTMLElement{
     this._err=res.every((x)=>!x.ok);if(!this._err||!this._ev)this._ev=out;this._v=(this._v||0)+1;this._render();}
   _refetch(){this._fetch();clearTimeout(this._again);this._again=setTimeout(()=>this._fetch(),3000);}
   _tz(){return(this._hass&&this._hass.config&&this._hass.config.time_zone)||undefined;}
-  _key(d){try{return new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:this._tz()}).format(d);}catch(e){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}}
-  _hm(d){try{return new Intl.DateTimeFormat('pt-PT',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:this._tz()}).format(d);}catch(e){return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}}
+  _key(d){try{return agFmt('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:this._tz()}).format(d);}catch(e){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}}
+  _hm(d){try{return agFmt('pt-PT',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:this._tz()}).format(d);}catch(e){return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}}
   _label(k){const p=k.split('-');return Number(p[2])+' '+AG_MES[Number(p[1])-1];}
   _wday(k){const p=k.split('-').map(Number);try{return new Intl.DateTimeFormat('pt-PT',{weekday:'long',timeZone:'UTC'}).format(new Date(Date.UTC(p[0],p[1]-1,p[2],12))).replace(/-feira$/,'');}catch(e){return'';}}
   _dlabel(k){const w=this._wday(k);return(w?w+', ':'')+this._label(k);}

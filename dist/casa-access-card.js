@@ -1,4 +1,4 @@
-/* casa-access-card v0.5.1 — câmaras sem stream (portões, enquanto não tiverem stream no go2rtc) mostram uma fotografia de 2 em 2 s em vez de vídeo feito de fotografias; acessos: portões (dois toques), fechadura, campainhas e câmaras (seletor segmentado); bare:true = só os mosaicos dos portões (para pop-ups); only:'cameras' = só o visor de câmaras com seletor (um stream de cada vez) */
+/* casa-access-card v0.5.2 — desempenho: o vídeo só arranca com o cartão à vista, os streams param ao sair da vista/fechar o pop-up e as fotografias não são pedidas sem ligação ao HA; câmaras sem stream (portões, enquanto não tiverem stream no go2rtc) mostram uma fotografia de 2 em 2 s em vez de vídeo feito de fotografias; acessos: portões (dois toques), fechadura, campainhas e câmaras (seletor segmentado); bare:true = só os mosaicos dos portões (para pop-ups); only:'cameras' = só o visor de câmaras com seletor (um stream de cada vez) */
 const escA = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const agoA = (iso) => {
   const t = iso ? new Date(iso).getTime() : NaN; if (isNaN(t)) return '';
@@ -24,8 +24,22 @@ class CasaAccessCard extends HTMLElement {
   }
   getCardSize() { return this._solo ? 5 : 12; }
   getGridOptions() { return { columns: 'full', rows: 'auto' }; }
-  connectedCallback() { if (this._pkLive && this._h && this._c && !this._pl) this._render(); clearInterval(this._iv); this._iv = setInterval(() => this._tick(), this._fastOn ? 2000 : Math.max(2, Number(this._c && this._c.refresh) || 5) * 1000); }
-  disconnectedCallback() { clearInterval(this._iv); clearTimeout(this._armT); this._plStop(); }
+  connectedCallback() { this._watch(); if (this._pkLive && this._h && this._c && !this._pl) this._render(); clearInterval(this._iv); this._iv = setInterval(() => this._tick(), this._fastOn ? 2000 : Math.max(2, Number(this._c && this._c.refresh) || 5) * 1000); }
+  disconnectedCallback() { clearInterval(this._iv); clearTimeout(this._armT); this._plStop(); this._livesStop(); if (this._io) { this._io.disconnect(); this._io = null; } this._vis = false; }
+  /* só há vídeo e fotografias novas com o cartão à vista */
+  _watch() {
+    if (this._io || typeof IntersectionObserver === 'undefined') { if (typeof IntersectionObserver === 'undefined') this._vis = true; return; }
+    this._io = new IntersectionObserver((en) => {
+      const v = en.some((e) => e.isIntersecting); if (v === this._vis) return; this._vis = v;
+      if (v) { if (this._h && this._c) { this._sig = ''; this.hass = this._h; } this._tick(); } else if (this._pkLive) this._plStop();
+    }, { rootMargin: '120px' });
+    this._io.observe(this);
+  }
+  _livesStop() {
+    if (!this._lives) return;
+    this._lives.forEach((el) => { try { el.remove(); el.background = false; if (typeof el.ondisconnect === 'function') el.ondisconnect(); } catch (e) { /* já parado */ } });
+    this._lives.clear(); this._liveBusy = {};
+  }
   /* visor com seletor: um único stream; o anterior é parado ao trocar de câmara */
   _plStop() {
     const p = this._pl; this._pl = null; this._plWant = null; if (!p) return;
@@ -41,6 +55,7 @@ class CasaAccessCard extends HTMLElement {
     if (!this._stream(id)) { this._plStop(); slot.appendChild(this._img(id)); this._fast(); return; }
     if (this._pl) { slot.appendChild(this._pl.el); return; }
     slot.appendChild(this._img(id));
+    if (!this._vis) return;
     if (this._plWant === id) return;
     this._plWant = id;
     const cfg = { type: 'custom:webrtc-camera', entity: id, muted: true, ui: false };
@@ -92,11 +107,12 @@ class CasaAccessCard extends HTMLElement {
     const have = this._lives.get(id);
     if (have) { slot.appendChild(have); return; }
     slot.appendChild(this._img(id));
+    if (!this._vis) return;
     if (this._liveBusy && this._liveBusy[id]) return;
     this._liveBusy = this._liveBusy || {}; this._liveBusy[id] = true;
     if (!window.loadCardHelpers) return;
     window.loadCardHelpers().then((hp) => {
-      const card = hp.createCardElement({ type: 'custom:webrtc-camera', entity: id, muted: true, ui: false, background: true });
+      const card = hp.createCardElement({ type: 'custom:webrtc-camera', entity: id, muted: true, ui: false });
       card.hass = this._h; card.style.cssText = 'display:block;position:absolute;inset:0;pointer-events:none';
       this._lives.set(id, card);
       const s = this.shadowRoot.querySelector('[data-cam="' + id + '"]');
@@ -104,7 +120,7 @@ class CasaAccessCard extends HTMLElement {
     }).catch(() => { this._liveBusy[id] = false; });
   }
   _tick() {
-    if (!this._h || (typeof document !== 'undefined' && document.hidden)) return;
+    if (!this._h || this._h.connected === false || !this._vis || (typeof document !== 'undefined' && document.hidden)) return;
     this._ts = Date.now();
     this._imgs.forEach((img, id) => {
       if (!img.isConnected) return;

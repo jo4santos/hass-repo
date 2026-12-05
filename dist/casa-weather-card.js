@@ -1,7 +1,8 @@
-/* casa-weather-card v0.1 — tempo agora + proximas horas + proximos dias */
+/* casa-weather-card v0.1.1 — formatadores de data reutilizados; tempo agora + proximas horas + proximos dias */
 const WX_ICON={'clear-night':'mdi:weather-night','cloudy':'mdi:weather-cloudy','exceptional':'mdi:alert-circle-outline','fog':'mdi:weather-fog','hail':'mdi:weather-hail','lightning':'mdi:weather-lightning','lightning-rainy':'mdi:weather-lightning-rainy','partlycloudy':'mdi:weather-partly-cloudy','pouring':'mdi:weather-pouring','rainy':'mdi:weather-rainy','snowy':'mdi:weather-snowy','snowy-rainy':'mdi:weather-snowy-rainy','sunny':'mdi:weather-sunny','windy':'mdi:weather-windy','windy-variant':'mdi:weather-windy-variant'};
 const WX_DOW=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 const wxEsc=(s)=>String(s==null?'':s).replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const WX_FMT={};const wxFmt=(l,o)=>{const k=l+'|'+(o.timeZone||'')+'|'+Object.keys(o).join(',');return WX_FMT[k]||(WX_FMT[k]=new Intl.DateTimeFormat(l,o));};
 class CasaWeatherCard extends HTMLElement{
   constructor(){super();this.attachShadow({mode:'open'});this._fc={hourly:[],daily:[]};this._unsub={};this._sig='';}
   setConfig(c){if(!c||!c.entity)throw new Error('casa-weather-card: falta "entity" (weather.*)');this._cfg=Object.assign({hours:8,days:5},c);}
@@ -15,8 +16,8 @@ class CasaWeatherCard extends HTMLElement{
       this._unsub[t]=h.connection.subscribeMessage((m)=>{this._fc[t]=(m&&m.forecast)||[];this._fcv=(this._fcv||0)+1;this._render();},{type:'weather/subscribe_forecast',forecast_type:t,entity_id:this._cfg.entity});
       Promise.resolve(this._unsub[t]).catch(()=>{delete this._unsub[t];});}}
   _tz(){return(this._hass&&this._hass.config&&this._hass.config.time_zone)||undefined;}
-  _hm(d){try{return new Intl.DateTimeFormat('pt-PT',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:this._tz()}).format(d);}catch(e){return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}}
-  _dow(d){try{const k=new Intl.DateTimeFormat('en-US',{weekday:'short',timeZone:this._tz()}).format(d);const i=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(k);return WX_DOW[i<0?d.getDay():i];}catch(e){return WX_DOW[d.getDay()];}}
+  _hm(d){try{return wxFmt('pt-PT',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:this._tz()}).format(d);}catch(e){return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}}
+  _dow(d){try{const k=wxFmt('en-US',{weekday:'short',timeZone:this._tz()}).format(d);const i=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(k);return WX_DOW[i<0?d.getDay():i];}catch(e){return WX_DOW[d.getDay()];}}
   _cond(c){const h=this._hass;const t=h&&h.localize?h.localize('component.weather.entity_component._.state.'+c):'';return t||c||'';}
   _deg(v){return(v==null||isNaN(Number(v)))?'–':Math.round(Number(v))+'°';}
   _render(){const h=this._hass,c=this._cfg;if(!h||!c)return;const so=h.states[c.entity];const now=new Date();const clock=this._hm(now);

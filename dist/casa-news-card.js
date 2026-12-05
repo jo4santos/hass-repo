@@ -1,4 +1,4 @@
-/* casa-news-card v0.3.0 — temas editáveis na folha («Temas»: remover, sugestões e tema novo; script.noticias_temas_guardar, sensor.noticias_temas); notícias do dia por tema (geradas pelo script.noticias_gerar e guardadas em sensor.noticias_do_dia / sensor.noticias_do_dia_mais).
+/* casa-news-card v0.3.1 — temas editáveis na folha («Temas»: remover, sugestões e tema novo; script.noticias_temas_guardar, sensor.noticias_temas); notícias do dia por tema (geradas pelo script.noticias_gerar e guardadas em sensor.noticias_do_dia / sensor.noticias_do_dia_mais).
    Cartão baixo com os títulos; ao tocar abre a folha com a lista por tema: tocar numa notícia expande o resumo e as fontes, tocar no tema mostra mais notícias desse tema.
    «Ouvir» anuncia o boletim nas colunas (script.noticias_anunciar) e «Atualizar» volta a gerar.
    Configuração: entity, more_entity, generate_script, announce_script, title, rows (títulos no cartão, 3), exclude (ids de temas a não mostrar no cartão),
@@ -165,9 +165,10 @@ class CasaNewsCard extends HTMLElement {
   /* ---- cartão ---- */
   _render() {
     const h = this._h, c = this._c; if (!h || !c) return;
-    const s = this._st(c.entity), temas = this._temas(), busy = this._busy();
+    const s = this._st(c.entity), busy = this._busy();
     const sig = [s ? s.state : 'x', s ? s.last_updated : '', (this._st(c.more_entity) || {}).last_updated || '', (this._st(c.themes_entity) || {}).last_updated || '', busy, this._msg, this._kid, this._when(), c.mode].join('|');
     if (sig === this._sig) return; this._sig = sig;
+    const temas = this._temas();
     const head = (title, extra) => '<div class="hd"><h2>' + esc(title) + '</h2><span class="cap">' + esc(busy ? 'A atualizar…' : this._when()) + '</span>' + (extra || '') + '</div>';
     let body;
     if (c.mode === 'kids') {
