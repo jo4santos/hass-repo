@@ -1,4 +1,4 @@
-/* casa-hello-card v0.6.2 — faixa mais baixa no telemóvel (igual à dos controladores); no cabeçalho da vista ocupa a largura toda; com o botão do Assist o texto encolhe no telemóvel para caber; assist: true | { pipeline_id, start_listening } põe à esquerda um botão de microfone que abre o Assist; greeting: false troca a saudação pelo dia da semana (e a data por baixo), com o cabeçalho mais baixo; cabeçalho do painel das crianças, feito para quem ainda não lê números: saudação, data e relógio grande, e o tempo em desenhos:
+/* casa-hello-card v0.6.3 — faixa mais baixa no telemóvel (igual à dos controladores); no cabeçalho da vista ocupa a largura toda; com o botão do Assist o texto encolhe no telemóvel para caber; assist: true | { pipeline_id, start_listening } põe à esquerda um botão de microfone que abre o Assist; greeting: false troca a saudação pelo dia da semana (e a data por baixo), com o cabeçalho mais baixo; cabeçalho do painel das crianças, feito para quem ainda não lê números: saudação, data e relógio grande, e o tempo em desenhos:
    «vai chover?» (guarda-chuva), «frio ou calor?» (o que vestir) e o dia em três partes (manhã, tarde, noite). Depois das 19h fala de amanhã.
    Configuração: weather (weather.*); names (texto antes da data); link = { icon, name, path } botão para outra página (opcional);
    menu = [{ name, icon, path } | { name, icon, action: 'reload' | 'fullscreen' }] (reload com kiosk: true recarrega com ?kiosk) faz do botão um menu (em vez de link); menu_icon;
@@ -133,7 +133,7 @@ class CasaHelloCard extends HTMLElement {
 .dt{font-size:17px;font-weight:600;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dt::first-letter{text-transform:uppercase}
 .hi.wd::first-letter{text-transform:uppercase}
-.b.sm{min-height:88px}
+.b.sm{min-height:70px}
 .wx{flex:none;display:flex;flex-direction:column;gap:4px}
 .cap{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;opacity:.7;padding-left:6px}
 .row{display:flex;align-items:stretch;gap:10px}
