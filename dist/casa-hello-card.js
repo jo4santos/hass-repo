@@ -1,4 +1,4 @@
-/* casa-hello-card v0.6.1 — no cabeçalho da vista ocupa a largura toda; com o botão do Assist o texto encolhe no telemóvel para caber; assist: true | { pipeline_id, start_listening } põe à esquerda um botão de microfone que abre o Assist; greeting: false troca a saudação pelo dia da semana (e a data por baixo), com o cabeçalho mais baixo; cabeçalho do painel das crianças, feito para quem ainda não lê números: saudação, data e relógio grande, e o tempo em desenhos:
+/* casa-hello-card v0.6.2 — faixa mais baixa no telemóvel (igual à dos controladores); no cabeçalho da vista ocupa a largura toda; com o botão do Assist o texto encolhe no telemóvel para caber; assist: true | { pipeline_id, start_listening } põe à esquerda um botão de microfone que abre o Assist; greeting: false troca a saudação pelo dia da semana (e a data por baixo), com o cabeçalho mais baixo; cabeçalho do painel das crianças, feito para quem ainda não lê números: saudação, data e relógio grande, e o tempo em desenhos:
    «vai chover?» (guarda-chuva), «frio ou calor?» (o que vestir) e o dia em três partes (manhã, tarde, noite). Depois das 19h fala de amanhã.
    Configuração: weather (weather.*); names (texto antes da data); link = { icon, name, path } botão para outra página (opcional);
    menu = [{ name, icon, path } | { name, icon, action: 'reload' | 'fullscreen' }] (reload com kiosk: true recarrega com ?kiosk) faz do botão um menu (em vez de link); menu_icon;
@@ -133,7 +133,7 @@ class CasaHelloCard extends HTMLElement {
 .dt{font-size:17px;font-weight:600;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dt::first-letter{text-transform:uppercase}
 .hi.wd::first-letter{text-transform:uppercase}
-.b.sm{min-height:96px}
+.b.sm{min-height:88px}
 .wx{flex:none;display:flex;flex-direction:column;gap:4px}
 .cap{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;opacity:.7;padding-left:6px}
 .row{display:flex;align-items:stretch;gap:10px}
@@ -166,7 +166,7 @@ class CasaHelloCard extends HTMLElement {
 @container (max-width:1240px){.ta span{display:none}.hi{font-size:32px}}
 @container (max-width:1040px){.ps{display:none}}
 @container (max-width:820px){.wx{display:none}.ck{font-size:76px}}
-@container (max-width:520px){.hi{font-size:26px}.dt{font-size:15px}.ck{font-size:56px}.b{padding:14px 16px;gap:12px;min-height:0}.lk{width:52px;height:52px}.b.ha{gap:10px;padding:12px 14px}.b.ha .hi{font-size:21px}.b.ha .dt{font-size:14px}.b.ha .ck{font-size:48px}.b.ha .lk{width:44px;height:44px}.b.ha .lk ha-icon{--mdc-icon-size:24px}}
+@container (max-width:520px){.hi{font-size:26px}.dt{font-size:15px}.ck{font-size:56px}.b{padding:14px 16px;gap:12px;min-height:0}.lk{width:52px;height:52px}.b.sm{min-height:0}.b.ha{gap:10px;padding:10px 12px}.b.ha .hi{font-size:21px}.b.ha .dt{font-size:14px}.b.ha .ck{font-size:48px}.b.ha .lk{width:44px;height:44px}.b.ha .lk ha-icon{--mdc-icon-size:24px}}
 </style><div class="b ${p.k}${c.greeting === false ? ' sm' : ''}${c.assist ? ' ha' : ''}"><div class="sky">${sky}</div>${c.assist ? `<button class="lk as" type="button" aria-haspopup="dialog" aria-label="Falar com o assistente" title="Falar com o assistente"><ha-icon icon="mdi:microphone-outline"></ha-icon></button>` : ''}<div class="tx">${c.greeting === false ? `<span class="hi wd">${esc(wd)}</span><span class="dt">${esc(c.names ? c.names + ' · ' + dm : dm)}</span>` : `<span class="hi">${esc(p.hi)}</span><span class="dt">${esc(c.names ? c.names + ' · ' + date : date)}</span>`}</div>${wx}${L ? `<button class="lk" type="button" aria-label="${esc(L.name || 'Abrir')}"><ha-icon icon="${esc(L.icon || 'mdi:home-outline')}"></ha-icon></button>` : ''}<span class="ck">${clock}</span></div>`;
     const as = this.shadowRoot.querySelector('.as'); if (as) as.addEventListener('click', (e) => { e.stopPropagation(); this._assist(); });
     const b = this.shadowRoot.querySelector('.lk:not(.as)'); if (b) { if (M) { b.setAttribute('aria-haspopup', 'menu'); b.addEventListener('click', (e) => { e.stopPropagation(); this._menu(!this._mo); }); } else b.addEventListener('click', () => this._go(L.path)); }
