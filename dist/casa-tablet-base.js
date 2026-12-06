@@ -1,4 +1,4 @@
-// casa-tablet-base v0.8.0 — classe base dos cartões de tablet de parede: relógio, chips, luzes, aquecimento, navegação (nav[].users / not_users = nomes ou ids de utilizador que veem / não veem o item; nav[].group = só um item por grupo, ganha o do utilizador; o item atual é o que tem o path da página); announce = configuração do casa-announce-card (ação Anunciar na navegação, abre num pop-up)
+// casa-tablet-base v0.9.0 — cabeçalho em faixa de cor conforme a hora do dia (como o do painel móvel), com o nome da divisão, a data e a hora em grande; assist: true | { pipeline_id, start_listening } põe à esquerda o botão do microfone; classe base dos cartões de tablet de parede: relógio, chips, luzes, aquecimento, navegação (nav[].users / not_users = nomes ou ids de utilizador que veem / não veem o item; nav[].group = só um item por grupo, ganha o do utilizador; o item atual é o que tem o path da página); announce = configuração do casa-announce-card (ação Anunciar na navegação, abre num pop-up)
 (() => {
 const T = (window.__casaTablet = window.__casaTablet || {});
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -17,6 +17,7 @@ _bind(R) {
 R.addEventListener('click', (ev) => {
 const el = ev.target.closest && ev.target.closest('[data-a]'); if (!el || el.disabled) return;
 if (this._held) { this._held = false; return; }
+if (el.dataset.a === 'assist') { this._assist(); return; }
 this._act(el.dataset.a, el);
 });
 R.addEventListener('pointerdown', (ev) => {
@@ -84,13 +85,32 @@ const R = this.shadowRoot, d = new Date(), k = R.querySelector('.clk'), dt = R.q
 const t = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 if (k && k.textContent !== t) { k.textContent = t; if (this._minute) this._minute(); }
 if (dt) dt.textContent = this._date();
+const hb = R.querySelector('.hd.hb'), pk = this._per(); if (hb && !hb.classList.contains(pk)) { hb.classList.remove('m', 'd', 'e', 'n'); hb.classList.add(pk); }
 this._fit();
 }
 _date() { return cap(new Date().toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' })); }
 _time() { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+_per() { const h = new Date().getHours(); return h >= 22 || h < 6 ? 'n' : h >= 19 ? 'e' : h >= 12 ? 'd' : 'm'; }
 _head(title) {
 const c = this._c, p = this._s(c.period), lab = p ? ((c.period_labels || {})[p.state] || cap(p.state)) : '';
-return `<header class="hd"><div class="dl"><span class="date">${esc(this._date())}</span>${p && !this._bad(c.period) ? `<span class="per">${ic(PER_ICON[p.state] || 'mdi:clock-outline')}${esc(lab)}</span>` : ''}</div><h1>${esc(title)}</h1><span class="clk">${this._time()}</span></header>`;
+return `<header class="hd hb ${this._per()}">${c.assist ? `<button class="am" type="button" data-a="assist" aria-haspopup="dialog" aria-label="Falar com o assistente">${ic('mdi:microphone-outline')}</button>` : ''}<div class="ht"><h1>${esc(title)}</h1><div class="dl"><span class="date">${esc(this._date())}</span>${p && !this._bad(c.period) ? `<span class="per">${ic(PER_ICON[p.state] || 'mdi:clock-outline')}${esc(lab)}</span>` : ''}</div></div><span class="clk">${this._time()}</span></header>`;
+}
+/* abre o Assist do HA: evento hass-action (ação 'assist') e, se o diálogo não aparecer, um cartão nativo escondido com a mesma ação */
+async _assist() {
+if (this._ab) return; this._ab = true;
+const a = this._c.assist === true ? {} : (this._c.assist || {}), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+let seen = false; const onDlg = (e) => { if (e && e.detail && e.detail.dialogTag === 'ha-voice-command-dialog') seen = true; };
+const t = { action: 'assist' }; if (a.pipeline_id) t.pipeline_id = String(a.pipeline_id); if (a.start_listening !== false) t.start_listening = true;
+window.addEventListener('show-dialog', onDlg, true);
+try {
+this.dispatchEvent(new CustomEvent('hass-action', { bubbles: true, composed: true, detail: { config: { tap_action: t }, action: 'tap' } }));
+for (let k = 0; k < 6 && !seen; k++) await wait(150);
+if (!seen && window.loadCardHelpers) {
+const hp = await window.loadCardHelpers(), card = hp.createCardElement({ type: 'button', name: 'Assist', icon: 'mdi:microphone-outline', tap_action: t });
+card.hass = this._hass || this._h; card.style.display = 'none'; card.setAttribute('aria-hidden', 'true'); this.appendChild(card);
+try { if (card.updateComplete) await card.updateComplete; const inner = card.shadowRoot && card.shadowRoot.querySelector('ha-card'); if (inner) inner.dispatchEvent(new CustomEvent('action', { detail: { action: 'tap' } })); await wait(400); } finally { card.remove(); }
+}
+} catch (err) { console.warn('casa-tablet: não foi possível abrir o assistente', err); } finally { window.removeEventListener('show-dialog', onDlg, true); this._ab = false; }
 }
 _chip(icon, label, value, tone, mi) { return `<div class="cp"${mi ? ` data-mi="${esc(mi)}"` : ''}><span class="ci${tone ? ' ' + tone : ''}">${ic(icon)}</span><span class="ct"><span class="l">${esc(label)}</span><span class="v">${esc(value)}</span></span></div>`; }
 _chipWeather(w) {
