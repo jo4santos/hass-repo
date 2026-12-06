@@ -1,10 +1,11 @@
-/* casa-pills v0.1.2 — fundo igual ao dos badges do Início (cor de cartão) e as mesmas margens (16 px acima, 24 px abaixo); faixa de estado comum às páginas da Casa: uma linha de "pills" com o mesmo desenho dos badges do HA (36 px, ícone, legenda pequena + valor).
+/* casa-pills v0.1.3 — fundo igual ao dos badges do Início (cor de cartão) e as mesmas margens (16 px acima, 24 px abaixo); faixa de estado comum às páginas da Casa: uma linha de "pills" com o mesmo desenho dos badges do HA (36 px, ícone, legenda pequena + valor).
    window.__casaPills.row(items) devolve o HTML (com o estilo). Cada item: { icon, label, value, tone: 'bad' | 'warn' | 'ok', on, attrs (torna-o botão), sw (interruptor: true/false), disabled }
    ou { group: [{ name, on, attrs }], label } para uma escolha (segmentos dentro de uma pill). */
 (() => {
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const CSS = `
 .pls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;margin:8px 0 10px}
+.pls+.floor{margin-top:0}
 .pl{display:inline-flex;align-items:center;gap:8px;height:36px;min-width:36px;max-width:100%;padding:0 12px;box-sizing:border-box;border-radius:18px;border:var(--ha-card-border-width,1px) solid var(--ha-card-border-color,var(--divider-color,rgba(127,127,127,.3)));background:var(--casa-a,var(--ha-card-background,var(--card-background-color)));color:var(--primary-text-color);font:inherit;font-size:12px;font-weight:500;line-height:16px;white-space:nowrap;text-align:left;margin:0;-webkit-tap-highlight-color:transparent}
 .pl:has(ha-icon){padding-left:8px}
 button.pl{cursor:pointer}
