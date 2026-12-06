@@ -1,4 +1,4 @@
-/* casa-climate-card v0.2.0 — termóstatos por piso, piscina (atalho), exterior e previsão horária */
+/* casa-climate-card v0.2.1 — termóstato a aquecer com fundo claro, como as luzes acesas; termóstatos por piso, piscina (atalho), exterior e previsão horária */
 (() => {
 const CSS = `
 :host{display:block}
@@ -25,8 +25,13 @@ ha-icon{--mdc-icon-size:22px}
 .rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
 .hd{display:flex;align-items:center;gap:10px;min-height:44px;min-width:0;width:100%}
 .hd .tx{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.panel.heat{background:var(--primary-text-color);color:var(--casa-a)}
 .heat .ic{background:#f5a97f;color:#181926}
-.heat .hd .st{color:#f5a97f}
+.heat .st,.heat .cap{color:inherit;opacity:.72}
+.heat .hd .st{opacity:.85;font-weight:600}
+.heat .hum{background:color-mix(in srgb,var(--casa-a) 12%,transparent);color:inherit}
+.heat .stepper{background:color-mix(in srgb,var(--casa-a) 12%,transparent)}
+.heat .step{background:var(--casa-a);color:var(--primary-text-color)}
 .hum{flex:none;display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 8px;border-radius:999px;background:var(--card-background-color);color:var(--secondary-text-color);font-size:12px;font-weight:500}
 .hum ha-icon{--mdc-icon-size:13px}
 .now{display:flex;align-items:baseline;gap:10px;min-width:0}
