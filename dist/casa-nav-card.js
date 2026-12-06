@@ -1,4 +1,4 @@
-/* casa-nav-card v0.8.0 — position: 'bottom' põe a barra no fundo também nos ecrãs largos; navegação da casa (ações numa secção à parte depois de "Mais", com divisor vertical: actions[].assist = abre o Assist do HA): barra segmentada (bloco 16 px, itens 12 px, selecionado invertido) centrada no topo (ecrãs largos) ou barra fixa em baixo (telemóvel), com "Mais"; esconde o cabeçalho nativo do HA (hide_header) */
+/* casa-nav-card v0.8.1 — tira a borda a todos os cartões da página (card_borders: true mantém); position: 'bottom' põe a barra no fundo também nos ecrãs largos; navegação da casa (ações numa secção à parte depois de "Mais", com divisor vertical: actions[].assist = abre o Assist do HA): barra segmentada (bloco 16 px, itens 12 px, selecionado invertido) centrada no topo (ecrãs largos) ou barra fixa em baixo (telemóvel), com "Mais"; esconde o cabeçalho nativo do HA (hide_header) */
 (() => {
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const CSS = `
@@ -355,6 +355,7 @@ class CasaNavCard extends HTMLElement {
     const hs = header ? getComputedStyle(header) : null, hr = hs && hs.display !== 'none' && hs.visibility !== 'hidden' && header.getBoundingClientRect ? header.getBoundingClientRect() : null;
     this._top = hr && hr.height > 0 && hr.top <= 0 ? Math.max(0, Math.round(hr.bottom)) : 0;
     this._left = '';
+    if (view && !this._edit && this._c.card_borders !== true) this._set(view, '--ha-card-border-width', '0px');
     const card = by('hui-card');
     if (card && !this._edit) { this._set(card, 'position', 'relative'); this._set(card, 'z-index', '3'); }
     const nav = this.shadowRoot.querySelector('nav');

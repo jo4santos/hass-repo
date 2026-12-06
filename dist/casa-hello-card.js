@@ -1,4 +1,4 @@
-/* casa-hello-card v0.6.3 — faixa mais baixa no telemóvel (igual à dos controladores); no cabeçalho da vista ocupa a largura toda; com o botão do Assist o texto encolhe no telemóvel para caber; assist: true | { pipeline_id, start_listening } põe à esquerda um botão de microfone que abre o Assist; greeting: false troca a saudação pelo dia da semana (e a data por baixo), com o cabeçalho mais baixo; cabeçalho do painel das crianças, feito para quem ainda não lê números: saudação, data e relógio grande, e o tempo em desenhos:
+/* casa-hello-card v0.6.4 — tira a borda aos cartões da página; faixa mais baixa no telemóvel (igual à dos controladores); no cabeçalho da vista ocupa a largura toda; com o botão do Assist o texto encolhe no telemóvel para caber; assist: true | { pipeline_id, start_listening } põe à esquerda um botão de microfone que abre o Assist; greeting: false troca a saudação pelo dia da semana (e a data por baixo), com o cabeçalho mais baixo; cabeçalho do painel das crianças, feito para quem ainda não lê números: saudação, data e relógio grande, e o tempo em desenhos:
    «vai chover?» (guarda-chuva), «frio ou calor?» (o que vestir) e o dia em três partes (manhã, tarde, noite). Depois das 19h fala de amanhã.
    Configuração: weather (weather.*); names (texto antes da data); link = { icon, name, path } botão para outra página (opcional);
    menu = [{ name, icon, path } | { name, icon, action: 'reload' | 'fullscreen' }] (reload com kiosk: true recarrega com ?kiosk) faz do botão um menu (em vez de link); menu_icon;
@@ -20,6 +20,8 @@ class CasaHelloCard extends HTMLElement {
   connectedCallback() { if (!this._t) this._t = setInterval(() => this._render(), 10000); this._sub(); this._render(); this._fit(); }
   /* no cabeçalho da vista (hui-view-header) o HA limita o cartão a 700 px: aqui ocupa a largura toda da vista */
   _fit() {
+    /* página sem bordas nos cartões (card_borders: true mantém) */
+    if (this._c && this._c.card_borders !== true) { let v = this; for (let i = 0; i < 24 && v; i++) { v = v.parentNode || v.host; if (v && (v.localName === 'hui-sections-view' || v.localName === 'hui-view')) { v.style.setProperty('--ha-card-border-width', '0px'); break; } } }
     let n = this, hd = null; for (let i = 0; i < 14 && n; i++) { n = n.parentNode || n.host; if (n && n.tagName === 'HUI-VIEW-HEADER') { hd = n; break; } }
     if (!hd || typeof ResizeObserver === 'undefined') return;
     const span = () => { this.style.width = ''; this.style.left = '0px'; this.style.position = 'relative'; const a = hd.getBoundingClientRect(), b = this.getBoundingClientRect(); if (!a.width || !b.width || Math.abs(a.width - b.width) < 2) return; this.style.left = Math.round(a.left - b.left) + 'px'; this.style.width = Math.round(a.width) + 'px'; };
