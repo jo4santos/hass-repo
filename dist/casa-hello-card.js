@@ -1,7 +1,8 @@
-/* casa-hello-card v0.4.3 — cabeçalho do painel das crianças, feito para quem ainda não lê números: saudação, data e relógio grande, e o tempo em desenhos:
+/* casa-hello-card v0.5.0 — greeting: false troca a saudação pelo dia da semana (e a data por baixo), com o cabeçalho mais baixo; cabeçalho do painel das crianças, feito para quem ainda não lê números: saudação, data e relógio grande, e o tempo em desenhos:
    «vai chover?» (guarda-chuva), «frio ou calor?» (o que vestir) e o dia em três partes (manhã, tarde, noite). Depois das 19h fala de amanhã.
    Configuração: weather (weather.*); names (texto antes da data); link = { icon, name, path } botão para outra página (opcional);
    menu = [{ name, icon, path } | { name, icon, action: 'reload' | 'fullscreen' }] (reload com kiosk: true recarrega com ?kiosk) faz do botão um menu (em vez de link); menu_icon;
+   greeting: false = sem «Bom dia!»: mostra o dia da semana em grande e a data por baixo;
    cold / cool / hot = limites em °C da máxima (12 / 18 / 25). */
 (() => {
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -54,6 +55,7 @@ class CasaHelloCard extends HTMLElement {
     let p = PER[3]; if (hr >= 6) for (const x of PER) if (hr >= x.from) p = x;
     const clock = String(hr).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
     const date = d.toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' });
+    const wd = d.toLocaleDateString('pt-PT', { weekday: 'long' }), dm = d.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' });
     const w = c.weather && h.states[c.weather], ok = !!w && w.state !== 'unavailable' && w.state !== 'unknown';
     const st = ok ? w.state : '';
     const kind = RAIN.indexOf(st) >= 0 ? 'rain' : CLOUD.indexOf(st) >= 0 ? 'cloud' : 'clear';
@@ -106,6 +108,8 @@ class CasaHelloCard extends HTMLElement {
 .hi{font-size:38px;line-height:1.1;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dt{font-size:17px;font-weight:600;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dt::first-letter{text-transform:uppercase}
+.hi.wd::first-letter{text-transform:uppercase}
+.b.sm{min-height:96px}
 .wx{flex:none;display:flex;flex-direction:column;gap:4px}
 .cap{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;opacity:.7;padding-left:6px}
 .row{display:flex;align-items:stretch;gap:10px}
@@ -139,7 +143,7 @@ class CasaHelloCard extends HTMLElement {
 @container (max-width:1040px){.ps{display:none}}
 @container (max-width:820px){.wx{display:none}.ck{font-size:76px}}
 @container (max-width:520px){.hi{font-size:26px}.dt{font-size:15px}.ck{font-size:56px}.b{padding:14px 16px;gap:12px;min-height:0}.lk{width:52px;height:52px}}
-</style><div class="b ${p.k}"><div class="sky">${sky}</div><div class="tx"><span class="hi">${esc(p.hi)}</span><span class="dt">${esc(c.names ? c.names + ' · ' + date : date)}</span></div>${wx}${L ? `<button class="lk" type="button" aria-label="${esc(L.name || 'Abrir')}"><ha-icon icon="${esc(L.icon || 'mdi:home-outline')}"></ha-icon></button>` : ''}<span class="ck">${clock}</span></div>`;
+</style><div class="b ${p.k}${c.greeting === false ? ' sm' : ''}"><div class="sky">${sky}</div><div class="tx">${c.greeting === false ? `<span class="hi wd">${esc(wd)}</span><span class="dt">${esc(c.names ? c.names + ' · ' + dm : dm)}</span>` : `<span class="hi">${esc(p.hi)}</span><span class="dt">${esc(c.names ? c.names + ' · ' + date : date)}</span>`}</div>${wx}${L ? `<button class="lk" type="button" aria-label="${esc(L.name || 'Abrir')}"><ha-icon icon="${esc(L.icon || 'mdi:home-outline')}"></ha-icon></button>` : ''}<span class="ck">${clock}</span></div>`;
     const b = this.shadowRoot.querySelector('.lk'); if (b) { if (M) { b.setAttribute('aria-haspopup', 'menu'); b.addEventListener('click', (e) => { e.stopPropagation(); this._menu(!this._mo); }); } else b.addEventListener('click', () => this._go(L.path)); }
     if (this._mo) this._menu(true);
   }
