@@ -1,4 +1,4 @@
-// casa-tablet-base v0.9.0 — cabeçalho em faixa de cor conforme a hora do dia (como o do painel móvel), com o nome da divisão, a data e a hora em grande; assist: true | { pipeline_id, start_listening } põe à esquerda o botão do microfone; classe base dos cartões de tablet de parede: relógio, chips, luzes, aquecimento, navegação (nav[].users / not_users = nomes ou ids de utilizador que veem / não veem o item; nav[].group = só um item por grupo, ganha o do utilizador; o item atual é o que tem o path da página); announce = configuração do casa-announce-card (ação Anunciar na navegação, abre num pop-up)
+// casa-tablet-base v0.9.1 — data curta nos painéis estreitos; cabeçalho em faixa de cor conforme a hora do dia (como o do painel móvel), com o nome da divisão, a data e a hora em grande; assist: true | { pipeline_id, start_listening } põe à esquerda o botão do microfone; classe base dos cartões de tablet de parede: relógio, chips, luzes, aquecimento, navegação (nav[].users / not_users = nomes ou ids de utilizador que veem / não veem o item; nav[].group = só um item por grupo, ganha o do utilizador; o item atual é o que tem o path da página); announce = configuração do casa-announce-card (ação Anunciar na navegação, abre num pop-up)
 (() => {
 const T = (window.__casaTablet = window.__casaTablet || {});
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -84,16 +84,17 @@ _clock() {
 const R = this.shadowRoot, d = new Date(), k = R.querySelector('.clk'), dt = R.querySelector('.date');
 const t = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 if (k && k.textContent !== t) { k.textContent = t; if (this._minute) this._minute(); }
-if (dt) dt.textContent = this._date();
+if (dt) { const lg = dt.querySelector('.dlg'), sm = dt.querySelector('.dsm'); if (lg && sm) { lg.textContent = this._date(); sm.textContent = this._dateShort(); } else dt.textContent = this._date(); }
 const hb = R.querySelector('.hd.hb'), pk = this._per(); if (hb && !hb.classList.contains(pk)) { hb.classList.remove('m', 'd', 'e', 'n'); hb.classList.add(pk); }
 this._fit();
 }
 _date() { return cap(new Date().toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' })); }
+_dateShort() { return cap(new Date().toLocaleDateString('pt-PT', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '').replace(/ de /g, ' ')); }
 _time() { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 _per() { const h = new Date().getHours(); return h >= 22 || h < 6 ? 'n' : h >= 19 ? 'e' : h >= 12 ? 'd' : 'm'; }
 _head(title) {
 const c = this._c, p = this._s(c.period), lab = p ? ((c.period_labels || {})[p.state] || cap(p.state)) : '';
-return `<header class="hd hb ${this._per()}">${c.assist ? `<button class="am" type="button" data-a="assist" aria-haspopup="dialog" aria-label="Falar com o assistente">${ic('mdi:microphone-outline')}</button>` : ''}<div class="ht"><h1>${esc(title)}</h1><div class="dl"><span class="date">${esc(this._date())}</span>${p && !this._bad(c.period) ? `<span class="per">${ic(PER_ICON[p.state] || 'mdi:clock-outline')}${esc(lab)}</span>` : ''}</div></div><span class="clk">${this._time()}</span></header>`;
+return `<header class="hd hb ${this._per()}">${c.assist ? `<button class="am" type="button" data-a="assist" aria-haspopup="dialog" aria-label="Falar com o assistente">${ic('mdi:microphone-outline')}</button>` : ''}<div class="ht"><h1>${esc(title)}</h1><div class="dl"><span class="date"><span class="dlg">${esc(this._date())}</span><span class="dsm">${esc(this._dateShort())}</span></span>${p && !this._bad(c.period) ? `<span class="per">${ic(PER_ICON[p.state] || 'mdi:clock-outline')}${esc(lab)}</span>` : ''}</div></div><span class="clk">${this._time()}</span></header>`;
 }
 /* abre o Assist do HA: evento hass-action (ação 'assist') e, se o diálogo não aparecer, um cartão nativo escondido com a mesma ação */
 async _assist() {

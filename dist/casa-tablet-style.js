@@ -1,4 +1,4 @@
-// casa-tablet-style v0.7.1 — cabeçalho em faixa de cor (.hd.hb); botões de volume; CSS partilhado dos cartões de tablet de parede (casa-room-card, casa-floor-card, casa-launcher-card); ação Anunciar na navegação, bloco Família do piso
+// casa-tablet-style v0.7.2 — cabeçalho em faixa de cor (.hd.hb); botões de volume; CSS partilhado dos cartões de tablet de parede (casa-room-card, casa-floor-card, casa-launcher-card); ação Anunciar na navegação, bloco Família do piso
 window.__casaTablet = window.__casaTablet || {};
 window.__casaTablet.CSS = `
 :host{display:block}
@@ -398,6 +398,16 @@ ha-card{padding-top:76px;padding-bottom:0}
 .hd.hb .am{flex:none;width:52px;height:52px;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.4);color:inherit;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
 .hd.hb .am ha-icon{--mdc-icon-size:26px}
 .hd.hb.n .am,.hd.hb.n .per{background:rgba(255,255,255,.12)}
+.hd.hb .dsm{display:none}
+@container casa (max-width:599.98px){
+.hd.hb{gap:10px;padding:10px 12px}
+.hd.hb .am{width:46px;height:46px}
+.hd.hb .dlg{display:none}
+.hd.hb .dsm{display:inline}
+.hd.hb h1{font-size:20px;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.12}
+.hd.hb .clk{font-size:54px}
+}
+@media (min-width:900px){.hd.hb{margin-top:14px}}
 `;
 /* folha dos pop-ups: vive num elemento próprio em document.body (ver casa-tablet-base _over) */
 window.__casaTablet.OV_CSS = `
