@@ -1,4 +1,4 @@
-/* casa-nav-card v0.7.1 — navegação da casa (ações numa secção à parte depois de "Mais", com divisor vertical: actions[].assist = abre o Assist do HA): barra segmentada (bloco 16 px, itens 12 px, selecionado invertido) centrada no topo (ecrãs largos) ou barra fixa em baixo (telemóvel), com "Mais"; esconde o cabeçalho nativo do HA (hide_header) */
+/* casa-nav-card v0.8.0 — position: 'bottom' põe a barra no fundo também nos ecrãs largos; navegação da casa (ações numa secção à parte depois de "Mais", com divisor vertical: actions[].assist = abre o Assist do HA): barra segmentada (bloco 16 px, itens 12 px, selecionado invertido) centrada no topo (ecrãs largos) ou barra fixa em baixo (telemóvel), com "Mais"; esconde o cabeçalho nativo do HA (hide_header) */
 (() => {
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const CSS = `
@@ -8,6 +8,8 @@ const CSS = `
 :host(.bottom){height:0}
 :host(.bottom) .wrap{padding:0}
 :host(.bottom.static){height:auto}
+:host(.bottom) .wrap.low{position:fixed;left:0;right:0;bottom:0;z-index:3;padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px));background:var(--lovelace-background,var(--primary-background-color));border-top:1px solid var(--divider-color)}
+:host(.bottom.static) .wrap.low{position:static;border:0}
 a,button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;text-align:left;text-decoration:none;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
 a:focus-visible,button:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
 ha-icon{--mdc-icon-size:20px;flex:none;display:inline-flex}
@@ -101,6 +103,7 @@ class CasaNavCard extends HTMLElement {
       items, actions, primary,
       primary_mobile: Math.max(1, Number(c.primary_mobile) || Math.max(1, primary - 1 - actions.length)),
       breakpoint: Number(c.breakpoint) || 900,
+      low: c.position === 'bottom',
       show_menu: c.show_menu !== false,
       show_edit: c.show_edit !== false,
       hide_header: c.hide_header !== false,
@@ -177,10 +180,11 @@ class CasaNavCard extends HTMLElement {
     const moreOn = !wide && curHidden;
     const more = hasMore ? `<div class="more"><button type="button" class="it${moreOn ? ' on' : ''}" data-more aria-haspopup="menu" aria-expanded="${this._open ? 'true' : 'false'}"><ha-icon icon="mdi:dots-horizontal"></ha-icon><span>Mais</span></button></div>` : '';
     const count = shown.length + (hasMore ? 1 : 0) + c.actions.length;
-    this.classList.toggle('bottom', !wide);
+    const low = wide && c.low; this.classList.toggle('bottom', !wide || low);
     this.classList.toggle('static', this._edit);
-    this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="wrap"><nav class="bar${wide ? '' : ' bottom'}${this._edit ? ' static' : ''}" aria-label="Secções" style="--n:${count}">${shown.map(pill).join('')}${extraPill}${more}${c.actions.map(act).join('')}</nav></div>`;
+    this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="wrap${low ? ' low' : ''}"><nav class="bar${wide ? '' : ' bottom'}${this._edit ? ' static' : ''}" aria-label="Secções" style="--n:${count}">${shown.map(pill).join('')}${extraPill}${more}${c.actions.map(act).join('')}</nav></div>`;
     if (!wide && this._left) this.shadowRoot.querySelector('nav').style.left = this._left;
+    if (low && this._left) this.shadowRoot.querySelector('.wrap').style.left = this._left;
     if (this._fit(wide, n)) return;
     this._stick();
   }
@@ -201,7 +205,7 @@ class CasaNavCard extends HTMLElement {
   _stick() {
     const w = this.shadowRoot.querySelector('.wrap');
     if (!w || !this.getBoundingClientRect) return;
-    const on = this.isConnected && !this._edit && this._c && this._wide();
+    const on = this.isConnected && !this._edit && this._c && this._wide() && !this._c.low;
     const r = on ? this.getBoundingClientRect() : null;
     const top = this._top || 0;
     if (r && r.width && r.top < top) {
@@ -354,13 +358,14 @@ class CasaNavCard extends HTMLElement {
     const card = by('hui-card');
     if (card && !this._edit) { this._set(card, 'position', 'relative'); this._set(card, 'z-index', '3'); }
     const nav = this.shadowRoot.querySelector('nav');
-    if (!this._edit && !this._wide()) {
+    if (!this._edit && (!this._wide() || this._c.low)) {
       if (view) this._set(view, 'padding-bottom', BOTTOM_SPACE);
       const hd = card && card.parentElement;
       if (hd && hd.classList && hd.classList.contains('heading')) { this._set(hd, 'min-height', '0'); this._set(hd, 'margin-bottom', '-16px'); }
       if (root && root.getBoundingClientRect) this._left = Math.max(0, Math.round(root.getBoundingClientRect().left)) + 'px';
     }
-    if (nav) nav.style.left = this._left;
+    if (nav) nav.style.left = this._wide() ? '' : this._left;
+    const lw = this.shadowRoot.querySelector('.wrap.low'); if (lw) lw.style.left = this._left;
     this._stick();
   }
 }

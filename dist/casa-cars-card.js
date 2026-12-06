@@ -1,4 +1,4 @@
-/* casa-cars-card v0.3.0 — carros: anéis de autonomia, diagrama do carro, mosaicos com ícone, controlos (dois toques) e restrito */
+/* casa-cars-card v0.4.0 — faixa de estado em pills (casa-pills) em vez da frase de resumo; carros: anéis de autonomia, diagrama do carro, mosaicos com ícone, controlos (dois toques) e restrito */
 const escC = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const nfC = (n, d = 0) => Number(n).toLocaleString('pt-PT', { minimumFractionDigits: d, maximumFractionDigits: d });
 const icC = (i, s = 20) => `<ha-icon icon="${escC(i)}" style="--mdc-icon-size:${s}px"></ha-icon>`;
@@ -353,7 +353,7 @@ class CasaCarsCard extends HTMLElement {
       .lrow .st{flex:none;max-width:55%;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     </style>
     <ha-card>
-      <div class="top"><span class="sum">${escC(sum)}</span></div>
+      ${(window.__casaPills ? window.__casaPills.row(cars.map((x) => ({ icon: x.k.icon || 'mdi:car-outline', label: x.k.short || x.k.name, value: (x.home ? 'Em casa' : 'Fora') + (x.locked === false ? ' · destrancado' : x.locked === true ? ' · trancado' : ''), tone: x.locked === false ? 'bad' : '' }))) : '')}
       <section class="panel" aria-label="Autonomia"><span class="ttl sm">Autonomia</span><div class="ranges">${range}</div></section>
       <div class="cols two">${panels}</div>
       ${controls}

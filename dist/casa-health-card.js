@@ -1,4 +1,4 @@
-/* casa-health-card v0.4.1 — os cartões de gráficos só são carregados ao abrir os gráficos; página Saúde: anéis do dia, sono, corpo, último dia de treinos (entities.workouts = sensor com atributo treinos: lista {inicio, fim, desporto, strain, kcal, fc_media, fc_max}; sem ele, último treino de entities.workout_info com atributos start/end/sport_name) e gráficos de 30 dias (recolhidos) */
+/* casa-health-card v0.5.0 — faixa de estado em pills (casa-pills) em vez da frase de resumo; os cartões de gráficos só são carregados ao abrir os gráficos; página Saúde: anéis do dia, sono, corpo, último dia de treinos (entities.workouts = sensor com atributo treinos: lista {inicio, fim, desporto, strain, kcal, fc_media, fc_max}; sem ele, último treino de entities.workout_info com atributos start/end/sport_name) e gráficos de 30 dias (recolhidos) */
 const escH = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const numH = (v, d) => Number(v).toFixed(d == null ? 0 : d).replace('.', ',');
 const hmH = (hrs) => { const m = Math.round(Number(hrs) * 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); };
@@ -144,7 +144,7 @@ class CasaHealthCard extends HTMLElement {
 
     if (!this._main) this._skeleton();
     this._main.innerHTML = `
-      <div class="top"><span class="sum">${escH(sum)}</span></div>
+      
       ${rings.length ? `<div class="rings">${rings.map((x) => x.html).join('')}</div>` : '<div class="panel"><span class="cap">Sem dados de saúde disponíveis.</span></div>'}
       ${sleep || body ? `<div class="two">${sleep}${body}</div>` : ''}
       ${workout}`;

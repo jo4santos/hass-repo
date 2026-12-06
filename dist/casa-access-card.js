@@ -1,4 +1,4 @@
-/* casa-access-card v0.5.2 — desempenho: o vídeo só arranca com o cartão à vista, os streams param ao sair da vista/fechar o pop-up e as fotografias não são pedidas sem ligação ao HA; câmaras sem stream (portões, enquanto não tiverem stream no go2rtc) mostram uma fotografia de 2 em 2 s em vez de vídeo feito de fotografias; acessos: portões (dois toques), fechadura, campainhas e câmaras (seletor segmentado); bare:true = só os mosaicos dos portões (para pop-ups); only:'cameras' = só o visor de câmaras com seletor (um stream de cada vez) */
+/* casa-access-card v0.6.0 — faixa de estado em pills (casa-pills) em vez da frase de resumo; desempenho: o vídeo só arranca com o cartão à vista, os streams param ao sair da vista/fechar o pop-up e as fotografias não são pedidas sem ligação ao HA; câmaras sem stream (portões, enquanto não tiverem stream no go2rtc) mostram uma fotografia de 2 em 2 s em vez de vídeo feito de fotografias; acessos: portões (dois toques), fechadura, campainhas e câmaras (seletor segmentado); bare:true = só os mosaicos dos portões (para pop-ups); only:'cameras' = só o visor de câmaras com seletor (um stream de cada vez) */
 const escA = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const agoA = (iso) => {
   const t = iso ? new Date(iso).getTime() : NaN; if (isNaN(t)) return '';
@@ -310,7 +310,11 @@ class CasaAccessCard extends HTMLElement {
       ha-card.bare{height:100%;gap:8px}.bare>.gate{flex:1;justify-content:space-between}
     </style>
     <ha-card class="${this._solo ? 'solo' : c.bare ? 'bare' : ''}">${this._solo ? viewer : c.bare ? all.map((g) => this._gateHtml(g, false)).join('') : `
-      <div class="top"><div class="sum">${escA(summary)}</div>${alerts.length && alertsOn < alerts.length ? `<span class="cap">Aviso de portão aberto desligado em ${alerts.length - alertsOn} de ${alerts.length}</span>` : ''}</div>
+      ${(window.__casaPills ? window.__casaPills.row(ringing.map((b) => ({ icon: 'mdi:bell-ring', label: b.name, value: 'A tocar', tone: 'bad' })).concat([
+        { icon: 'mdi:gate', label: 'Portões', value: openN ? (openN === 1 ? '1 aberto' : openN + ' abertos') : 'Todos fechados', tone: openN ? 'bad' : '' },
+        L ? { icon: !lockOk ? 'mdi:lock-question' : locked ? 'mdi:lock' : 'mdi:lock-open-variant', label: 'Porta traseira', value: lockOk ? (locked ? 'Trancada' : 'Destrancada') : 'Sem ligação', tone: locked ? '' : 'bad' } : null,
+        alerts.length && alertsOn < alerts.length ? { icon: 'mdi:bell-off-outline', label: 'Aviso de portão aberto', value: `Desligado em ${alerts.length - alertsOn} de ${alerts.length}`, tone: 'warn' } : null
+      ])) : '')}
       <div class="panel main">
         ${c.camera ? this._camSlot(c.camera, c.camera_name || 'Câmara', `data-info-tap="${escA(c.camera)}"`) : ''}
         <div class="side">

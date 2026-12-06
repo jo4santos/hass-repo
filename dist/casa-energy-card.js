@@ -1,4 +1,4 @@
-/* casa-energy-card v0.3.1 — três números com contexto e barras por equipamento medido */
+/* casa-energy-card v0.4.0 — faixa de estado em pills (casa-pills) em vez da frase de resumo; três números com contexto e barras por equipamento medido */
 (() => {
 const CSS = `
 :host{display:block}
@@ -127,7 +127,13 @@ class CasaEnergyCard extends HTMLElement {
       const rest = D.house != null ? D.house - D.sumNow : null;
       body = `<div class="panel"><div class="fhd"><span class="big">Quem está a gastar agora</span><span class="cap">${fmtW(D.sumNow)} medidos${D.house != null ? ' de ' + fmtKW(D.house) : ''}${c.note ? ' · ' + esc(c.note) : ''}</span></div><div class="rows">${this._rows(D.now, rest, fmtW)}</div></div>`;
     }
-    return `<div class="top"><span class="sum">${esc(sum)}</span>${seg}</div><div class="heads">${hd}</div>${body}`;
+    const t0 = D.now[0], exp = D.grid != null && D.grid <= -50;
+    const pills = window.__casaPills ? window.__casaPills.row([
+      { icon: 'mdi:transmission-tower', label: exp ? 'A injetar na rede' : 'Da rede', value: D.grid == null ? 'Sem leitura' : fmtKW(Math.abs(D.grid)), tone: D.grid == null ? 'bad' : exp ? 'ok' : '' },
+      t0 && t0.v > 0 && D.house > 0 ? { icon: 'mdi:flash', label: 'Maior consumo agora', value: `${t0.name} · ${Math.min(100, Math.round(t0.v / D.house * 100))}%` } : null,
+      periods.length > 1 ? { label: 'Período', group: periods.map((p) => ({ name: p[1], on: this._period === p[0], attrs: `data-a="period" data-p="${p[0]}"` })) } : null
+    ]) : '';
+    return `${pills}<div class="heads">${hd}</div>${body}`;
   }
   async _embed() {
     if (this._card || this._loading || !this._c.today_card || !window.loadCardHelpers) return;

@@ -1,4 +1,4 @@
-/* casa-equipment-card v0.3.1 — equipamentos: piscina, exaustores, rega, escritório e outros */
+/* casa-equipment-card v0.4.0 — faixa de estado em pills (casa-pills) em vez da frase de resumo; equipamentos: piscina, exaustores, rega, escritório e outros */
 const escE = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const nfE = (n, d = 0) => Number(n).toLocaleString('pt-PT', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
 const icE = (i, s = 20) => `<ha-icon icon="${escE(i)}" style="--mdc-icon-size:${s}px"></ha-icon>`;
@@ -222,7 +222,7 @@ class CasaEquipmentCard extends HTMLElement {
       .floor{display:flex;align-items:center;gap:12px;margin:10px 0 -4px}.fn{font-size:17px;font-weight:600}.fc{font-size:13px;color:var(--secondary-text-color)}.fl{flex:1;height:1px;background:var(--divider-color,rgba(127,127,127,.3))}
     </style>
     <ha-card>
-      <div class="top"><span class="sum">${escE(sum)}</span></div>
+      ${(window.__casaPills ? window.__casaPills.row([{ icon: 'mdi:power-plug-outline', label: 'Ligados', value: running ? (running === 1 ? '1 equipamento' : running + ' equipamentos') : 'Nenhum' }].concat(warns.map((w) => ({ icon: 'mdi:alert-outline', label: 'Aviso', value: w.replace(/^a piscina tem um aviso por resolver$/, 'Piscina por resolver').replace(/^./, (ch) => ch.toUpperCase()), tone: 'bad' })))) : '')}
       ${body}
       
     </ha-card>`;

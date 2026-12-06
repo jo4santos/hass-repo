@@ -1,4 +1,4 @@
-/* casa-lights-card v0.9.0 — cada luz aceita «icon» (mdi) e «festive: true» (acesa, o ícone muda de tom e cintila; parado com movimento reduzido). v0.8.0: luzes por divisão: cenas, mosaicos iguais; período em bloco segmentado e automatismos como interruptores */
+/* casa-lights-card v0.10.0 — faixa de estado em pills (casa-pills) em vez da frase de resumo; cada luz aceita «icon» (mdi) e «festive: true» (acesa, o ícone muda de tom e cintila; parado com movimento reduzido). v0.8.0: luzes por divisão: cenas, mosaicos iguais; período em bloco segmentado e automatismos como interruptores */
 const escL = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const BULB = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>';
 class CasaLightsCard extends HTMLElement {
@@ -110,12 +110,11 @@ class CasaLightsCard extends HTMLElement {
       .st{font-size:12px;color:var(--secondary-text-color)}.tile.on .st{color:inherit;opacity:.75}
     </style>
     <ha-card>
-      <div class="top">
-        <span class="sum">${total ? total + (total === 1 ? ' luz acesa' : ' luzes acesas') : 'Tudo apagado'}</span>
-        ${opts.length ? `<span class="seg" role="group" aria-label="Período">${opts.map((o) => `<button class="${per.state === o ? 'on' : ''}" data-per="${escL(o)}" aria-pressed="${per.state === o}">${escL(c.period_labels[o] || o)}</button>`).join('')}</span>` : ''}
-        ${c.toggles.map((t, i) => `<button class="tgl" role="switch" aria-checked="${this._on(t.entity)}" data-tog="${i}" ${this._bad(t.entity) ? 'disabled title="Sem ligação"' : ''}>${t.icon ? `<ha-icon icon="${escL(t.icon)}"></ha-icon>` : ''}<span>${escL(t.name)}</span><span class="trk"></span></button>`).join('')}
-        ${c.all_off ? `<button class="chip${this._arm ? ' warn' : ''}" data-off="1" ${total ? '' : 'disabled'}>${this._arm ? 'Toque outra vez para desligar' : 'Desligar todas'}</button>` : ''}
-      </div>
+      ${(window.__casaPills ? window.__casaPills.row([
+        { icon: total ? 'mdi:lightbulb-on-outline' : 'mdi:lightbulb-outline', label: 'Luzes', value: total ? total + (total === 1 ? ' acesa' : ' acesas') : 'Tudo apagado', tone: total ? 'warn' : '' },
+        opts.length ? { label: 'Período', group: opts.map((o) => ({ name: c.period_labels[o] || o, on: per.state === o, attrs: `data-per="${escL(o)}"` })) } : null
+      ].concat(c.toggles.map((t, i) => ({ icon: t.icon || 'mdi:auto-mode', label: t.name, value: this._bad(t.entity) ? 'Sem ligação' : this._on(t.entity) ? 'Ligado' : 'Desligado', sw: this._on(t.entity), disabled: this._bad(t.entity), attrs: `data-tog="${i}"` })),
+        c.all_off ? [{ icon: 'mdi:lightbulb-off-outline', label: this._arm ? 'Toque outra vez para desligar' : 'Desligar todas', tone: this._arm ? 'bad' : '', disabled: !total, attrs: 'data-off="1"' }] : [])) : '')}
       ${floors}
     </ha-card>`;
     const R = this.shadowRoot, on = (sel, fn) => R.querySelectorAll(sel).forEach((el) => el.addEventListener('click', () => fn(el)));

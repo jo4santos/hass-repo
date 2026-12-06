@@ -1,4 +1,4 @@
-/* casa-familypage-card v0.3.0 — página Família: rotina da manhã (leave = contador até à hora de sair), tarefas, pagamentos do mês */
+/* casa-familypage-card v0.4.0 — faixa de estado em pills (casa-pills) em vez da frase de resumo; página Família: rotina da manhã (leave = contador até à hora de sair), tarefas, pagamentos do mês */
 const escP = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const CHK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -213,7 +213,10 @@ class CasaFamilyPageCard extends HTMLElement {
     if (pay && pay.n != null) parts.push(pay.n === 0 ? 'pagamentos em dia' : pay.n === 1 ? '1 pagamento por tratar' : pay.n + ' pagamentos por tratar');
     const sum = parts.join('; ') + (parts.length ? '.' : '');
     this.shadowRoot.innerHTML = `<style>${CasaFamilyPageCard.css}${c.leave ? fpLeave.css + '.lv{--lvd:112px;--lvn:60px}@media(min-width:700px){.lv{--lvd:144px;--lvn:84px;gap:24px;justify-content:center}.lvt{flex:0 0 300px}.lvw{font-size:24px;line-height:28px}.lvc{font-size:16px;line-height:20px}.lvs{font-size:14px;line-height:18px}}' : ''}</style><ha-card>
-      <div class="top"><span class="sum">${escP(sum || 'Família')}</span>${kids.length && c.routine_path ? `<button class="chip" data-nav="${escP(c.routine_path)}">Abrir em ecrã completo<ha-icon icon="mdi:arrow-expand"></ha-icon></button>` : ''}</div>
+      ${(window.__casaPills ? window.__casaPills.row(kids.map((k) => ({ icon: 'mdi:weather-sunset-up', label: 'Rotina · ' + k.name, value: k.n + ' de ' + k.tot })).concat([
+        pay && pay.n != null ? { icon: 'mdi:cash-check', label: 'Pagamentos', value: pay.n === 0 ? 'Em dia' : pay.n + ' por tratar', tone: pay.n ? 'warn' : '' } : null,
+        kids.length && c.routine_path ? { icon: 'mdi:arrow-expand', label: 'Rotina em ecrã completo', attrs: `data-nav="${escP(c.routine_path)}"` } : null
+      ])) : '')}
       ${lv ? fpLeave.html(lv) : ''}
       ${kids.length ? `<div class="cols wide">${kids.map((k) => k.html).join('')}</div>${c.routine_note ? `<span class="cap">${escP(c.routine_note)}</span>` : ''}` : ''}
       ${c.lists.length ? this._div(c.lists_name || 'Tarefas', todo ? todo + (todo === 1 ? ' pendente' : ' pendentes') : 'nada pendente') + `<div class="cols">${c.lists.map((l) => this._list(l)).join('')}</div>` : ''}

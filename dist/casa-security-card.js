@@ -1,4 +1,4 @@
-/* casa-security-card v0.4.0 — segurança: alarme, presença, câmaras, baterias, portas/janelas e movimento (só leitura, exceto alarme) */
+/* casa-security-card v0.5.0 — faixa de estado em pills (casa-pills) em vez da frase de resumo; segurança: alarme, presença, câmaras, baterias, portas/janelas e movimento (só leitura, exceto alarme) */
 const escS = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const minsS = (iso) => { const t = iso ? new Date(iso).getTime() : NaN; return isNaN(t) ? null : Math.max(0, Math.floor((Date.now() - t) / 60000)); };
 const agoS = (iso, pre) => { const m = minsS(iso); if (m == null) return ''; const p = pre ? 'há ' : ''; return m < 1 ? 'agora' : m < 60 ? `${p}${m} min` : m < 1440 ? `${p}${Math.floor(m / 60)} h` : `${p}${Math.floor(m / 1440)} d`; };
@@ -196,10 +196,12 @@ class CasaSecurityCard extends HTMLElement {
       @media (max-width:600px){.cams{grid-template-columns:repeat(2,minmax(0,1fr))}}
     </style>
     <ha-card>
-      <div class="top"><div class="sum">${escS(summary)}</div>
-        ${bChip ? `<span class="chip"><span class="ic bad">${icS('mdi:battery-alert-variant-outline', 16)}</span>${escS(bChip)}</span>` : ''}
-        ${ops.length ? `<span class="chip"><span class="ic ${opOpen.length ? 'bad' : 'okc'}">${icS(opOpen.length ? 'mdi:window-open-variant' : 'mdi:window-closed-variant', 16)}</span>${escS(oChip)}</span>` : ''}
-      </div>
+      ${(window.__casaPills ? window.__casaPills.row([
+        c.alarm ? { icon: aGone ? 'mdi:shield-alert-outline' : armed ? 'mdi:shield-lock' : trig ? 'mdi:shield-alert' : 'mdi:shield-off-outline', label: 'Alarme', value: aLabel, tone: aGone || trig ? 'bad' : armed ? 'ok' : '' } : null,
+        pres.length ? { icon: 'mdi:home-account', label: 'Em casa', value: homeN ? homeN + ' de ' + pres.length : 'Ninguém' } : null,
+        ops.length ? { icon: opOpen.length ? 'mdi:window-open-variant' : 'mdi:window-closed-variant', label: 'Portas e janelas', value: opOpen.length ? pl(opOpen.length, 'aberta', 'abertas') : 'Todas fechadas', tone: opOpen.length ? 'bad' : '' } : null,
+        bChip ? { icon: 'mdi:battery-alert-variant-outline', label: 'Baterias', value: [bDead.length ? bDead.length + ' sem sinal' : '', bLow.length ? pl(bLow.length, 'fraca', 'fracas') : ''].filter(Boolean).join(' · '), tone: 'bad' } : null
+      ]) : '')}
       <div class="pg">
         ${fl('Alarme e presença', sA, gA)}<div class="wrap">
           ${c.alarm ? `<section class="panel alarm${armed ? ' armed' : ''}${trig ? ' trig' : ''}" aria-label="Alarme">

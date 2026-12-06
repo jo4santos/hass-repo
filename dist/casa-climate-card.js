@@ -1,4 +1,4 @@
-/* casa-climate-card v0.2.1 — termóstato a aquecer com fundo claro, como as luzes acesas; termóstatos por piso, piscina (atalho), exterior e previsão horária */
+/* casa-climate-card v0.3.0 — faixa de estado em pills (casa-pills) em vez da frase de resumo; termóstato a aquecer com fundo claro, como as luzes acesas; termóstatos por piso, piscina (atalho), exterior e previsão horária */
 (() => {
 const CSS = `
 :host{display:block}
@@ -221,6 +221,20 @@ ${p.path ? `<button class="chip" data-a="nav" data-p="${esc(p.path)}">${esc(p.li
 <div class="g b" style="${cols}">${hs.map((f) => { const ic = this._wicon(f.condition, f.datetime); const cl = RAIN.includes(f.condition) ? 'rain' : ic === 'mdi:weather-sunny' || ic === 'mdi:weather-partly-cloudy' ? 'sun' : ''; return `<div class="hr"><span>${this._time(f.datetime)}</span><ha-icon class="${cl}" icon="${ic}"></ha-icon><span>${num(f.wind_speed) != null ? Math.round(f.wind_speed) + ' km/h' : ''}</span></div>`; }).join('')}</div>
 </div></div></div>`;
   }
+  _pills() {
+    let heat = 0; const curs = [];
+    this._c.floors.forEach((f) => (f.rooms || []).forEach((r) => {
+      const s = this._hass.states[r.entity]; if (BAD(s)) return;
+      const cur = num(s.attributes.current_temperature), tgt = this._target(r.entity);
+      if (s.state !== 'off') { if (cur != null) curs.push(cur); if (cur != null && tgt != null && cur < tgt) heat++; }
+    }));
+    const w = this._c.weather && this._hass.states[this._c.weather], out = w ? num(w.attributes.temperature) : null;
+    return [
+      { icon: heat ? 'mdi:fire' : 'mdi:fire-off', label: 'A aquecer', value: heat === 0 ? 'Nenhuma divisão' : heat === 1 ? '1 divisão' : heat + ' divisões', tone: heat ? 'warn' : '' },
+      curs.length ? { icon: 'mdi:home-thermometer-outline', label: 'Em casa', value: this._span(curs) } : null,
+      out != null ? { icon: 'mdi:thermometer', label: 'Lá fora', value: deg(out) } : null
+    ];
+  }
   _summary() {
     let heat = 0; const curs = [];
     this._c.floors.forEach((f) => (f.rooms || []).forEach((r) => {
@@ -252,7 +266,7 @@ ${p.path ? `<button class="chip" data-a="nav" data-p="${esc(p.path)}">${esc(p.li
     const ws = this._c.weather && this._hass.states[this._c.weather], wt = ws ? num(ws.attributes.temperature) : null;
     const outSum = [pw != null ? 'água ' + deg(pw) : '', wt != null ? deg(wt) + ' lá fora' : ''].filter(Boolean).join(' · ');
     const pool = this._pool(), ext = this._ext(hs);
-    return `<style>${CSS}</style><ha-card><div class="top"><span class="sum">${esc(this._summary())}</span></div>${floors}${pool || ext ? this._div(pool && ext ? 'Piscina e exterior' : pool ? 'Piscina' : 'Exterior', outSum) + `<div class="row2">${pool}${ext}</div>` : ''}${this._forecast(hs)}</ha-card>`;
+    return `<style>${CSS}</style><ha-card>${window.__casaPills ? window.__casaPills.row(this._pills()) : ''}${floors}${pool || ext ? this._div(pool && ext ? 'Piscina e exterior' : pool ? 'Piscina' : 'Exterior', outSum) + `<div class="row2">${pool}${ext}</div>` : ''}${this._forecast(hs)}</ha-card>`;
   }
   _render() {
     if (!this._hass || !this._c) return;
