@@ -1,4 +1,4 @@
-/* casa-hello-card v0.5.0 — greeting: false troca a saudação pelo dia da semana (e a data por baixo), com o cabeçalho mais baixo; cabeçalho do painel das crianças, feito para quem ainda não lê números: saudação, data e relógio grande, e o tempo em desenhos:
+/* casa-hello-card v0.6.0 — assist: true | { pipeline_id, start_listening } põe à esquerda um botão de microfone que abre o Assist; greeting: false troca a saudação pelo dia da semana (e a data por baixo), com o cabeçalho mais baixo; cabeçalho do painel das crianças, feito para quem ainda não lê números: saudação, data e relógio grande, e o tempo em desenhos:
    «vai chover?» (guarda-chuva), «frio ou calor?» (o que vestir) e o dia em três partes (manhã, tarde, noite). Depois das 19h fala de amanhã.
    Configuração: weather (weather.*); names (texto antes da data); link = { icon, name, path } botão para outra página (opcional);
    menu = [{ name, icon, path } | { name, icon, action: 'reload' | 'fullscreen' }] (reload com kiosk: true recarrega com ?kiosk) faz do botão um menu (em vez de link); menu_icon;
@@ -32,7 +32,7 @@ class CasaHelloCard extends HTMLElement {
   _menu(open) {
     const old = this.shadowRoot.querySelector('.mn'); if (old) old.remove();
     if (this._mclose) { document.removeEventListener('click', this._mclose, true); window.removeEventListener('scroll', this._mclose, true); this._mclose = null; }
-    this._mo = !!open; const b = this.shadowRoot.querySelector('.lk'); if (b) b.setAttribute('aria-expanded', String(this._mo));
+    this._mo = !!open; const b = this.shadowRoot.querySelector('.lk:not(.as)'); if (b) b.setAttribute('aria-expanded', String(this._mo));
     if (!open || !b) return;
     const r = b.getBoundingClientRect(), m = document.createElement('div'); m.className = 'mn'; m.setAttribute('role', 'menu');
     m.style.top = Math.round(r.bottom + 8) + 'px'; m.style.right = Math.max(8, Math.round(window.innerWidth - r.right)) + 'px';
@@ -41,6 +41,23 @@ class CasaHelloCard extends HTMLElement {
     this.shadowRoot.appendChild(m);
     this._mclose = (e) => { if (e.type === 'click' && e.composedPath().indexOf(m) >= 0) return; this._menu(false); };
     setTimeout(() => { if (this._mclose) { document.addEventListener('click', this._mclose, true); window.addEventListener('scroll', this._mclose, true); } }, 0);
+  }
+  /* abre o Assist do HA: evento hass-action (ação 'assist') e, se o diálogo não aparecer, um cartão nativo escondido com a mesma ação */
+  async _assist() {
+    if (this._ab) return; this._ab = true;
+    const a = this._c.assist === true ? {} : (this._c.assist || {}), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    let seen = false; const onDlg = (e) => { if (e && e.detail && e.detail.dialogTag === 'ha-voice-command-dialog') seen = true; };
+    const t = { action: 'assist' }; if (a.pipeline_id) t.pipeline_id = String(a.pipeline_id); if (a.start_listening !== false) t.start_listening = true;
+    window.addEventListener('show-dialog', onDlg, true);
+    try {
+      this.dispatchEvent(new CustomEvent('hass-action', { bubbles: true, composed: true, detail: { config: { tap_action: t }, action: 'tap' } }));
+      for (let k = 0; k < 6 && !seen; k++) await wait(150);
+      if (!seen && window.loadCardHelpers) {
+        const hp = await window.loadCardHelpers(), card = hp.createCardElement({ type: 'button', name: 'Assist', icon: 'mdi:microphone-outline', tap_action: t });
+        card.hass = this._h; card.style.display = 'none'; card.setAttribute('aria-hidden', 'true'); this.appendChild(card);
+        try { if (card.updateComplete) await card.updateComplete; const inner = card.shadowRoot && card.shadowRoot.querySelector('ha-card'); if (inner) inner.dispatchEvent(new CustomEvent('action', { detail: { action: 'tap' } })); await wait(400); } finally { card.remove(); }
+      }
+    } catch (err) { console.warn('casa-hello-card: não foi possível abrir o assistente', err); } finally { window.removeEventListener('show-dialog', onDlg, true); this._ab = false; }
   }
   _act(x) {
     if (!x) return;
@@ -143,8 +160,9 @@ class CasaHelloCard extends HTMLElement {
 @container (max-width:1040px){.ps{display:none}}
 @container (max-width:820px){.wx{display:none}.ck{font-size:76px}}
 @container (max-width:520px){.hi{font-size:26px}.dt{font-size:15px}.ck{font-size:56px}.b{padding:14px 16px;gap:12px;min-height:0}.lk{width:52px;height:52px}}
-</style><div class="b ${p.k}${c.greeting === false ? ' sm' : ''}"><div class="sky">${sky}</div><div class="tx">${c.greeting === false ? `<span class="hi wd">${esc(wd)}</span><span class="dt">${esc(c.names ? c.names + ' · ' + dm : dm)}</span>` : `<span class="hi">${esc(p.hi)}</span><span class="dt">${esc(c.names ? c.names + ' · ' + date : date)}</span>`}</div>${wx}${L ? `<button class="lk" type="button" aria-label="${esc(L.name || 'Abrir')}"><ha-icon icon="${esc(L.icon || 'mdi:home-outline')}"></ha-icon></button>` : ''}<span class="ck">${clock}</span></div>`;
-    const b = this.shadowRoot.querySelector('.lk'); if (b) { if (M) { b.setAttribute('aria-haspopup', 'menu'); b.addEventListener('click', (e) => { e.stopPropagation(); this._menu(!this._mo); }); } else b.addEventListener('click', () => this._go(L.path)); }
+</style><div class="b ${p.k}${c.greeting === false ? ' sm' : ''}"><div class="sky">${sky}</div>${c.assist ? `<button class="lk as" type="button" aria-haspopup="dialog" aria-label="Falar com o assistente" title="Falar com o assistente"><ha-icon icon="mdi:microphone-outline"></ha-icon></button>` : ''}<div class="tx">${c.greeting === false ? `<span class="hi wd">${esc(wd)}</span><span class="dt">${esc(c.names ? c.names + ' · ' + dm : dm)}</span>` : `<span class="hi">${esc(p.hi)}</span><span class="dt">${esc(c.names ? c.names + ' · ' + date : date)}</span>`}</div>${wx}${L ? `<button class="lk" type="button" aria-label="${esc(L.name || 'Abrir')}"><ha-icon icon="${esc(L.icon || 'mdi:home-outline')}"></ha-icon></button>` : ''}<span class="ck">${clock}</span></div>`;
+    const as = this.shadowRoot.querySelector('.as'); if (as) as.addEventListener('click', (e) => { e.stopPropagation(); this._assist(); });
+    const b = this.shadowRoot.querySelector('.lk:not(.as)'); if (b) { if (M) { b.setAttribute('aria-haspopup', 'menu'); b.addEventListener('click', (e) => { e.stopPropagation(); this._menu(!this._mo); }); } else b.addEventListener('click', () => this._go(L.path)); }
     if (this._mo) this._menu(true);
   }
 }
