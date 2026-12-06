@@ -1,4 +1,4 @@
-// casa-tablet-style v0.7.0 — cabeçalho em faixa de cor (.hd.hb); botões de volume; CSS partilhado dos cartões de tablet de parede (casa-room-card, casa-floor-card, casa-launcher-card); ação Anunciar na navegação, bloco Família do piso
+// casa-tablet-style v0.7.1 — cabeçalho em faixa de cor (.hd.hb); botões de volume; CSS partilhado dos cartões de tablet de parede (casa-room-card, casa-floor-card, casa-launcher-card); ação Anunciar na navegação, bloco Família do piso
 window.__casaTablet = window.__casaTablet || {};
 window.__casaTablet.CSS = `
 :host{display:block}
@@ -383,6 +383,21 @@ ha-card{padding-top:76px;padding-bottom:0}
 .wc .nm{display:block;white-space:nowrap;line-height:18px}
 .wc .st{font-size:13px;line-height:16px}
 }
+.hd.hb{display:flex;align-items:center;gap:14px;height:auto;min-height:0;padding:12px 16px;border-radius:20px;color:#181926;grid-template-areas:none}
+.hd.hb.m{background:linear-gradient(120deg,#f5a97f,#eed49f)}
+.hd.hb.d{background:linear-gradient(120deg,#8aadf4,#91d7e3)}
+.hd.hb.e{background:linear-gradient(120deg,#c6a0f6,#f5bde6)}
+.hd.hb.n{background:linear-gradient(120deg,#363a4f,#5b6078);color:#cad3f5}
+.hd.hb .ht{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hd.hb h1{grid-area:auto;margin:0;font-size:26px;font-size:clamp(20px,6cqi,34px);line-height:1.1;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd.hb .dl{grid-area:auto;height:auto;margin:0;gap:8px;min-width:0}
+.hd.hb .date{color:inherit;opacity:.8;font-size:14px;font-weight:600;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd.hb .per{flex:none;background:rgba(255,255,255,.4);color:inherit;font-weight:600}
+.hd.hb .per ha-icon{color:inherit}
+.hd.hb .clk{grid-area:auto;flex:none;font-size:60px;font-size:clamp(48px,14cqi,88px);line-height:.9;font-weight:800;letter-spacing:-.04em}
+.hd.hb .am{flex:none;width:52px;height:52px;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.4);color:inherit;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.hd.hb .am ha-icon{--mdc-icon-size:26px}
+.hd.hb.n .am,.hd.hb.n .per{background:rgba(255,255,255,.12)}
 `;
 /* folha dos pop-ups: vive num elemento próprio em document.body (ver casa-tablet-base _over) */
 window.__casaTablet.OV_CSS = `
@@ -426,20 +441,4 @@ window.__casaTablet.OV_CSS = `
 .sheet.pp{background:var(--card-background-color)}
 .sheet.pp .x{background:var(--secondary-background-color)}
 .sheet.pp .emb{min-height:240px}
-
-.hd.hb{display:flex;align-items:center;gap:14px;height:auto;min-height:0;padding:12px 16px;border-radius:20px;color:#181926;grid-template-areas:none}
-.hd.hb.m{background:linear-gradient(120deg,#f5a97f,#eed49f)}
-.hd.hb.d{background:linear-gradient(120deg,#8aadf4,#91d7e3)}
-.hd.hb.e{background:linear-gradient(120deg,#c6a0f6,#f5bde6)}
-.hd.hb.n{background:linear-gradient(120deg,#363a4f,#5b6078);color:#cad3f5}
-.hd.hb .ht{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
-.hd.hb h1{grid-area:auto;margin:0;font-size:26px;font-size:clamp(20px,6cqi,34px);line-height:1.1;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hd.hb .dl{grid-area:auto;height:auto;margin:0;gap:8px;min-width:0}
-.hd.hb .date{color:inherit;opacity:.8;font-size:14px;font-weight:600;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hd.hb .per{flex:none;background:rgba(255,255,255,.4);color:inherit;font-weight:600}
-.hd.hb .per ha-icon{color:inherit}
-.hd.hb .clk{grid-area:auto;flex:none;font-size:60px;font-size:clamp(48px,14cqi,88px);line-height:.9;font-weight:800;letter-spacing:-.04em}
-.hd.hb .am{flex:none;width:52px;height:52px;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.4);color:inherit;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
-.hd.hb .am ha-icon{--mdc-icon-size:26px}
-.hd.hb.n .am,.hd.hb.n .per{background:rgba(255,255,255,.12)}
 `;
