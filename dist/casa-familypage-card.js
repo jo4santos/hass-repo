@@ -1,4 +1,4 @@
-/* casa-familypage-card v0.4.0 — faixa de estado em pills (casa-pills) em vez da frase de resumo; página Família: rotina da manhã (leave = contador até à hora de sair), tarefas, pagamentos do mês */
+/* casa-familypage-card v0.4.1 — routine_active: entidade que, em off, esconde a rotina da manhã; faixa de estado em pills (casa-pills) em vez da frase de resumo; página Família: rotina da manhã (leave = contador até à hora de sair), tarefas, pagamentos do mês */
 const escP = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const CHK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -87,7 +87,9 @@ class CasaFamilyPageCard extends HTMLElement {
   }
   getCardSize() { return 12; }
   getGridOptions() { return { columns: 'full', rows: 'auto' }; }
-  _lvState() { const c = this._c; return c.leave && c.kids.length ? fpLeave.state(c.leave, '06:00') : null; }
+  /* routine_active: entidade que, em off, esconde a rotina da manhã e o contador (ex.: feriados) */
+  _kc() { const c = this._c, ra = c.routine_active && this._h && this._h.states[c.routine_active]; return ra && ra.state === 'off' ? [] : (c.kids || []); }
+  _lvState() { const c = this._c; return c.leave && this._kc().length ? fpLeave.state(c.leave, '06:00') : null; }
   _lvTick() { if (!this.isConnected) return false; if (this._h && fpLeave.sync(this.shadowRoot, this._lvState())) this._render(); }
   connectedCallback() { if (this._c && this._c.leave && this._h) { fpLeave.arm(this, () => this._lvTick()); this._lvTick(); } }
   disconnectedCallback() { fpLeave.stop(this); clearTimeout(this._annT); clearTimeout(this._holdT); }
@@ -95,12 +97,12 @@ class CasaFamilyPageCard extends HTMLElement {
   set hass(h) {
     this._h = h;
     const c = this._c; if (!c) return;
-    if (c.leave && c.kids.length) fpLeave.arm(this, () => this._lvTick());
+    if (c.leave && this._kc().length) fpLeave.arm(this, () => this._lvTick());
     const tids = this._todoIds();
     const tsig = tids.map((i) => { const s = h.states[i]; return s ? s.state + '|' + s.last_updated : '-'; }).join(';');
     if (tsig !== this._tsig) { this._tsig = tsig; this._fetchAll(); }
     const ids = c.lists.reduce((a, l) => a.concat([l.announce, l.reminder]), []).filter(Boolean);
-    const sig = c.kids.map((k) => { const s = h.states[k.entity]; return s ? s.state + '|' + (s.attributes.activities || []).map((a) => (a.completed ? 1 : 0)).join('') : '-'; }).join(';')
+    const sig = this._kc().map((k) => { const s = h.states[k.entity]; return s ? s.state + '|' + (s.attributes.activities || []).map((a) => (a.completed ? 1 : 0)).join('') : '-'; }).join(';')
       + '#' + ids.map((i) => (h.states[i] ? h.states[i].state : '-')).join(';') + '#' + dayOf(new Date().toISOString());
     if (sig !== this._sig) { this._sig = sig; this._render(); }
   }
@@ -206,7 +208,7 @@ class CasaFamilyPageCard extends HTMLElement {
   _render() {
     const h = this._h, c = this._c; if (!h || !c) return;
     const todo = c.lists.reduce((a, l) => { const v = this._visible(l.entity, 'day'); return a + (v ? v.open.length : 0); }, 0);
-    const kids = c.kids.map((k) => Object.assign({ name: k.name }, this._kid(k)));
+    const kids = this._kc().map((k) => Object.assign({ name: k.name }, this._kid(k)));
     const pay = c.payments ? this._pay() : null, lv = this._lvState();
     const parts = [];
     if (kids.length) parts.push('Rotina da manhã: ' + kids.map((k) => `${k.name} ${k.n} de ${k.tot}`).join(' e '));
