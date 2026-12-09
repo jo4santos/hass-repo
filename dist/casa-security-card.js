@@ -1,4 +1,4 @@
-/* casa-security-card v0.5.0 — faixa de estado em pills (casa-pills) em vez da frase de resumo; segurança: alarme, presença, câmaras, baterias, portas/janelas e movimento (só leitura, exceto alarme) */
+/* casa-security-card v0.5.1 — «N de M OK» nas baterias é um botão que mostra também as baterias que estão bem; faixa de estado em pills (casa-pills) em vez da frase de resumo; segurança: alarme, presença, câmaras, baterias, portas/janelas e movimento (só leitura, exceto alarme) */
 const escS = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const minsS = (iso) => { const t = iso ? new Date(iso).getTime() : NaN; return isNaN(t) ? null : Math.max(0, Math.floor((Date.now() - t) / 60000)); };
 const agoS = (iso, pre) => { const m = minsS(iso); if (m == null) return ''; const p = pre ? 'há ' : ''; return m < 1 ? 'agora' : m < 60 ? `${p}${m} min` : m < 1440 ? `${p}${Math.floor(m / 60)} h` : `${p}${Math.floor(m / 1440)} d`; };
@@ -119,7 +119,7 @@ class CasaSecurityCard extends HTMLElement {
     const motN = mot.filter((m) => m.on).length, motDead = mot.filter((m) => m.dead).length;
     const motBase = mot.filter((m) => m.on).concat(mot.filter((m) => !m.on && !m.dead).slice(0, 3)), motShow = this._showMot ? mot : motBase;
 
-    const bats = this._bats(), bLow = bats.filter((b) => b.low).sort((a, b) => a.v - b.v), bDead = bats.filter((b) => b.dead), bOk = bats.length - bLow.length - bDead.length;
+    const bats = this._bats(), bLow = bats.filter((b) => b.low).sort((a, b) => a.v - b.v), bDead = bats.filter((b) => b.dead), bOk = bats.length - bLow.length - bDead.length, bGood = bats.filter((b) => !b.low && !b.dead).sort((a, b) => a.v - b.v);
     const pl = (n, one, many) => n + ' ' + (n === 1 ? one : many);
     const bChip = [bDead.length ? pl(bDead.length, 'bateria sem sinal', 'baterias sem sinal') : '', bLow.length ? pl(bLow.length, 'bateria fraca', 'baterias fracas') : ''].filter(Boolean).join(' · ');
     const oChip = opOpen.length ? pl(opOpen.length, 'porta ou janela aberta', 'portas e janelas abertas') : pl(opClosed.length, 'porta ou janela fechada', 'portas e janelas fechadas');
@@ -189,7 +189,7 @@ class CasaSecurityCard extends HTMLElement {
       .cam .lbl{position:absolute;left:8px;bottom:8px;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;background:rgba(0,0,0,.55);color:#cad3f5;font-size:12px;font-weight:500}
       .cam .lbl i{width:6px;height:6px;border-radius:50%;background:#cad3f5}.cam .lbl i.off{background:#6e738d}
       .duo,.pg{display:contents}.wrap>.panel,.duo>.panel{flex:1 1 300px}.wrap>.cams{flex:2 1 560px}.floor{display:flex;align-items:center;gap:12px;margin:10px 0 -4px}.fn{font-size:17px;font-weight:600}.fc{font-size:13px;color:var(--secondary-text-color)}.fl{flex:1;height:1px;background:var(--divider-color,rgba(127,127,127,.3))}
-      .sub2{display:flex;align-items:center;gap:8px;min-height:32px;font-size:13px;font-weight:600}.sub2 i{flex:none;width:8px;height:8px;border-radius:50%}.sub2 i.lowc{background:#eed49f}.sub2 i.deadc{background:#ed8796}.sub2 .n{font-weight:400;color:var(--secondary-text-color)}.list .link{align-self:flex-start}
+      .sub2{display:flex;align-items:center;gap:8px;min-height:32px;font-size:13px;font-weight:600}.sub2 i{flex:none;width:8px;height:8px;border-radius:50%}.sub2 i.lowc{background:#eed49f}.sub2 i.deadc{background:#ed8796}.sub2 i.okc{background:#a6da95}.ball{gap:4px;font-size:13px;min-height:36px}.sub2 .n{font-weight:400;color:var(--secondary-text-color)}.list .link{align-self:flex-start}
       .brow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px;border-top:1px solid var(--divider-color,rgba(202,211,245,.08))}
       .bv{flex:none;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}.bv.lowc{color:#eed49f}.bv.deadc{font-size:13px;font-weight:400;color:var(--secondary-text-color)}.brow .nm{font-weight:400}
       .list{display:flex;flex-direction:column}
@@ -220,10 +220,11 @@ class CasaSecurityCard extends HTMLElement {
           ${c.cameras.length ? `<section class="panel cams" aria-label="Câmaras">${c.cameras.map((x) => { const off = gone(h.states[x.entity]) && !(h.states[x.entity] && h.states[x.entity].state === 'unknown'); return `<button class="cam" data-info="${escS(x.entity)}" aria-label="${escS(x.name)}${off ? ' · sem ligação' : ''}"><span class="ph">${icS(off ? 'mdi:video-off-outline' : 'mdi:video-outline', 24)}</span><span class="slot" data-cam="${escS(x.entity)}"></span><span class="lbl"><i class="${off ? 'off' : ''}"></i>${escS(x.name)}${off ? ' · sem ligação' : ''}</span></button>`; }).join('')}</section>` : ''}
           
             ${c.events ? `<section class="panel" aria-label="Eventos"><div class="hd"><h3>${escS(c.events.title || 'Eventos')}</h3>${c.events.path ? `<button class="link" data-nav="${escS(c.events.path)}">Ver todos ›</button>` : ''}</div><div class="emb" data-emb="events"></div></section>` : ''}
-            </div>${fl('Sensores', sC, gC)}<div class="wrap">${motH}<div class="duo">${this._bre ? `<section class="panel" aria-label="Baterias"><div class="hd"><h3>Baterias a tratar</h3><span class="cap">${bOk} de ${bats.length} OK</span></div>
+            </div>${fl('Sensores', sC, gC)}<div class="wrap">${motH}<div class="duo">${this._bre ? `<section class="panel" aria-label="Baterias"><div class="hd"><h3>Baterias a tratar</h3><button class="link ball" data-ball="1" aria-expanded="${!!this._bAll}" title="${this._bAll ? 'Esconder as baterias que estão bem' : 'Ver todas as baterias'}">${bOk} de ${bats.length} OK${icS(this._bAll ? 'mdi:chevron-up' : 'mdi:chevron-down', 18)}</button></div>
               ${!bLow.length && !bDead.length ? '<span class="cap">Nenhuma bateria a tratar.</span>' : ''}
               ${bGrp('low', 'Fracas', 'abaixo de ' + (c.battery.low || 35) + '%', bLow, 'lowc')}
               ${bGrp('dead', 'Sem sinal', '', bDead, 'deadc')}
+              ${this._bAll ? (bGood.length ? `<div class="list"><span class="sub2"><i class="okc"></i>Bem<span class="n">${bGood.length}</span></span>${bGood.map((b) => bRow(b, 'okc')).join('')}</div>` : '') : ''}
             </section>` : ''}
           </div>
           ${ops.length ? `<section class="panel" aria-label="Portas e janelas"><div class="hd"><h3>Portas e janelas</h3><span class="cap">${[opOpen.length ? pl(opOpen.length, 'aberta', 'abertas') : '', pl(opClosed.length, 'fechada', 'fechadas'), opDead.length ? opDead.length + ' sem sinal' : ''].filter(Boolean).join(' · ')}</span></div>
@@ -243,6 +244,7 @@ class CasaSecurityCard extends HTMLElement {
     R.querySelectorAll('[data-info]').forEach((el) => el.addEventListener('click', () => { if (el.dataset.info.startsWith('camera.')) return this._liveOpen(el.dataset.info, el.getAttribute('aria-label') || 'Câmara'); this.dispatchEvent(new CustomEvent('hass-more-info', { bubbles: true, composed: true, detail: { entityId: el.dataset.info } })); }));
     R.querySelectorAll('[data-closed]').forEach((el) => el.addEventListener('click', () => { this._showClosed = !this._showClosed; this._render(); }));
     R.querySelectorAll('[data-mot]').forEach((el) => el.addEventListener('click', () => { this._showMot = !this._showMot; this._render(); }));
+    R.querySelectorAll('[data-ball]').forEach((el) => el.addEventListener('click', () => { this._bAll = !this._bAll; this._render(); }));
     R.querySelectorAll('[data-bmore]').forEach((el) => el.addEventListener('click', () => { const k = el.dataset.bmore; this._bMore = Object.assign({}, this._bMore, { [k]: !(this._bMore || {})[k] }); this._render(); }));
     R.querySelectorAll('[data-nav]').forEach((el) => el.addEventListener('click', () => { history.pushState(null, '', el.dataset.nav); window.dispatchEvent(new CustomEvent('location-changed')); }));
   }
