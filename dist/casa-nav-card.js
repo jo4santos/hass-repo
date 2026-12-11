@@ -1,4 +1,4 @@
-/* casa-nav-card v0.8.2 — sidebar_drawer_users: nesses utilizadores a barra lateral fica escondida e abre como gaveta com «Menu lateral»; tira a borda a todos os cartões da página (card_borders: true mantém); position: 'bottom' põe a barra no fundo também nos ecrãs largos; navegação da casa (ações numa secção à parte depois de "Mais", com divisor vertical: actions[].assist = abre o Assist do HA): barra segmentada (bloco 16 px, itens 12 px, selecionado invertido) centrada no topo (ecrãs largos) ou barra fixa em baixo (telemóvel), com "Mais"; esconde o cabeçalho nativo do HA (hide_header) */
+/* casa-nav-card v0.8.3 — o menu «Mais» já não fecha sozinho com o resto de um deslize nem quando só a altura da janela muda; sidebar_drawer_users: nesses utilizadores a barra lateral fica escondida e abre como gaveta com «Menu lateral»; tira a borda a todos os cartões da página (card_borders: true mantém); position: 'bottom' põe a barra no fundo também nos ecrãs largos; navegação da casa (ações numa secção à parte depois de "Mais", com divisor vertical: actions[].assist = abre o Assist do HA): barra segmentada (bloco 16 px, itens 12 px, selecionado invertido) centrada no topo (ecrãs largos) ou barra fixa em baixo (telemóvel), com "Mais"; esconde o cabeçalho nativo do HA (hide_header) */
 (() => {
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const CSS = `
@@ -86,8 +86,16 @@ class CasaNavCard extends HTMLElement {
     this._open = false; this._edit = false; this._admin = false; this._n = null; this._styled = [];
     this._onLoc = () => { this._close(); this._render(); this._layout(); };
     this._onKey = (e) => { if (e.key === 'Escape' && this._open) { this._close(); const b = this.shadowRoot.querySelector('[data-more]'); if (b && b.focus) b.focus(); } };
-    this._onResize = () => { this._close(); this._n = null; this._compact = false; this._render(); this._layout(); };
-    this._onScroll = (e) => { if (this._open && !(e && e.target === this._ov)) this._close(); this._stick(); };
+    /* só a largura muda o desenho: a altura muda sozinha no telemóvel (barra do browser, teclado) e não deve fechar o menu */
+    this._onResize = () => { const w = window.innerWidth; if (w === this._lastW) return; this._lastW = w; this._close(); this._n = null; this._compact = false; this._render(); this._layout(); };
+    /* o menu só fecha com o scroll se a barra se tiver mesmo deslocado (não com o resto de um deslize, nem com listas que rolam sozinhas) */
+    this._onScroll = (e) => {
+      if (this._open && !(e && e.target === this._ov) && Date.now() - (this._openAt || 0) > 500) {
+        const b = this.shadowRoot.querySelector('[data-more]');
+        if (!b || Math.abs(b.getBoundingClientRect().top - (this._openTop || 0)) > 24) this._close();
+      }
+      this._stick();
+    };
     this.shadowRoot.addEventListener('click', (e) => this._click(e));
   }
 
@@ -141,6 +149,7 @@ class CasaNavCard extends HTMLElement {
     window.addEventListener('location-changed', this._onLoc);
     window.addEventListener('popstate', this._onLoc);
     window.addEventListener('keydown', this._onKey);
+    this._lastW = window.innerWidth;
     window.addEventListener('resize', this._onResize);
     window.addEventListener('scroll', this._onScroll, { passive: true, capture: true });
     this._render();
@@ -238,8 +247,10 @@ class CasaNavCard extends HTMLElement {
       e.preventDefault();
       this._go(this._c.items[Number(el.dataset.go)].path);
     } else if (el.dataset.more != null) {
-      if (this._open) this._close(); else this._openMenu();
+      /* um segundo toque logo a seguir (toque duplo, clique fantasma) não fecha o menu acabado de abrir */
+      if (this._open) { if (Date.now() - (this._openAt || 0) > 350) this._close(); } else this._openMenu();
     } else if (el.dataset.close != null) {
+      if (Date.now() - (this._openAt || 0) < 350) return;
       this._close();
     } else if (el.dataset.act === 'menu') {
       this._close();
@@ -283,7 +294,7 @@ class CasaNavCard extends HTMLElement {
     }
     document.body.appendChild(ov);
     if (typeof ov.showPopover === 'function') { try { ov.setAttribute('popover', 'manual'); ov.showPopover(); } catch (err) { ov.removeAttribute('popover'); } }
-    this._ov = ov; this._open = true;
+    this._ov = ov; this._open = true; this._openAt = Date.now(); this._openTop = b.top;
     btn.setAttribute('aria-expanded', 'true');
     const f = sr.querySelector('.row.on') || sr.querySelector('.row'); if (f && f.focus) f.focus({ preventScroll: true });
   }
