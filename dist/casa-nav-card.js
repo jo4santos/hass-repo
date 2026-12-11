@@ -1,4 +1,4 @@
-/* casa-nav-card v0.8.1 — tira a borda a todos os cartões da página (card_borders: true mantém); position: 'bottom' põe a barra no fundo também nos ecrãs largos; navegação da casa (ações numa secção à parte depois de "Mais", com divisor vertical: actions[].assist = abre o Assist do HA): barra segmentada (bloco 16 px, itens 12 px, selecionado invertido) centrada no topo (ecrãs largos) ou barra fixa em baixo (telemóvel), com "Mais"; esconde o cabeçalho nativo do HA (hide_header) */
+/* casa-nav-card v0.8.2 — sidebar_drawer_users: nesses utilizadores a barra lateral fica escondida e abre como gaveta com «Menu lateral»; tira a borda a todos os cartões da página (card_borders: true mantém); position: 'bottom' põe a barra no fundo também nos ecrãs largos; navegação da casa (ações numa secção à parte depois de "Mais", com divisor vertical: actions[].assist = abre o Assist do HA): barra segmentada (bloco 16 px, itens 12 px, selecionado invertido) centrada no topo (ecrãs largos) ou barra fixa em baixo (telemóvel), com "Mais"; esconde o cabeçalho nativo do HA (hide_header) */
 (() => {
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const CSS = `
@@ -117,6 +117,16 @@ class CasaNavCard extends HTMLElement {
     const adm = !!(h && h.user && h.user.is_admin);
     if (adm !== this._admin) { this._admin = adm; this._render(); }
     if (this._root && this._c && this._c.hide_header) syncHeader(this._root);
+    this._drawer(h);
+  }
+  /* sidebar_drawer_users: nestes utilizadores a barra lateral do HA fica sempre escondida e abre como gaveta (como no telemóvel) com «Menu lateral» */
+  _drawer(h) {
+    const du = this._c && this._c.sidebar_drawer_users;
+    if (!du || this._dockDone || !h || !h.user || !this.isConnected) return;
+    const norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, ''), n = norm(h.user.name);
+    this._dockDone = true;
+    if (![].concat(du).some((u) => norm(u) === n) || h.dockedSidebar === 'always_hidden') return;
+    this.dispatchEvent(new CustomEvent('hass-dock-sidebar', { detail: { dock: 'always_hidden' }, bubbles: true, composed: true }));
   }
   set editMode(v) { this._setEdit(v); }
   set preview(v) { this._setEdit(v); }
