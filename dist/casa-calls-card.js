@@ -1,4 +1,4 @@
-/* casa-calls-card v0.12.0 (orientação automática do vídeo: quem envia em retrato regista-se em input_text.chamadas_video_retrato e quem recebe troca o formato sozinho; portrait_entity muda a entidade) (vídeo em ecrã inteiro: quando chega imagem do outro lado o palco abre num modal com Reduzir, Câmara e Desligar; «Ampliar» no palco pequeno volta a abrir) (botão «Câmara» no palco de vídeo: troca entre as câmaras do dispositivo quando há mais de uma, e a escolha fica guardada neste browser; sem escolha guardada usa a câmara da frente, também pelo nome quando o browser ignora o pedido) (aviso «Sem som»: se o browser bloquear o áudio por a chamada ter começado sem um toque no ecrã, aparece um botão e qualquer toque ativa o som) (framed: true = painel com o contorno e os cantos dos cartões do tema) (contacts_icon = ícone antes do título dos contactos) (phone.header: false = sem a linha do telefone) (header: false = sem título nem botões de voltar) (phone.options: false = sem «Mais opções») — página Chamadas: o telefone (cartão voip-stack-card real, só emoldurado), Cozinha (Ligar num toque, Entrar em dois toques, Não incomodar); back = botões de voltar (tablets de parede); contacts = mosaicos grandes para chamar num toque; phone.state = faixa grande Atender/Rejeitar/Desligar; phone.dropin = entrada em curso (atende sozinho neste browser); phone.collapse = telefone original em «Mais opções»; phone.video = chamadas com vídeo (palco de vídeo durante a chamada, só os nossos botões); phone.camera = interruptor da câmara deste telefone; kitchen.volume = regulador do volume das chamadas; call_volume = nível mínimo do volume do tablet ao começar uma chamada (só com a interface JavaScript do Fully Kiosk; nunca baixa); ?atender=1 no endereço (vindo da notificação) = atende sozinho a chamada que estiver a tocar neste telefone e retira o parâmetro; video_quality = {width, height, fps, bitrate}: pede mais definição e débito à câmara deste telefone nas chamadas entre telefones da casa (só com o voip-stack v2026.11.0; noutra versão não faz nada); debug: true = linha pequena no palco com o tamanho e o ritmo da imagem recebida (↓) e enviada (↑); contacts[].group = título do grupo («Pessoas», «Divisões»): os mosaicos ficam agrupados, com um título pequeno por grupo, pela ordem em que os grupos aparecem (sem group fica a lista simples de sempre); com mais de 4 mosaicos passam a compactos (3 por linha em ecrãs estreitos, mais em ecrãs largos); contacts[].label = nome por extenso para as frases («quarto das crianças»); contacts[].peer = nome(s) do telefone tal como chega na chamada, quando é diferente de name e destination; primary = [contactos] = mosaicos grandes principais (destination pode ser um grupo de toque: «casa», «piso1», «rc»; caption = legenda quando há um só) e more = {label, title, contacts} = botão «Uma divisão…» que abre uma janela (em document.body, ancorada em cima, X, Esc ou toque fora fecham) com os restantes mosaicos: um toque liga e fecha; com primary/more a lista contacts é ignorada; ring_groups = {grupo: «para casa»} acrescenta o destino à frase de quem está a ligar, só quando o evento da chamada diz que o destino foi esse grupo */
+/* casa-calls-card v0.13.0 (voip-stack 2026.12: ligar, atender, rejeitar e desligar passam pelo cartão do telefone, que prepara o áudio e identifica o browser; a câmara é a preferência do browser; «Entrar/Ligar à cozinha» faz a chamada daqui depois de o script preparar o tablet) (v0.12.0: orientação automática do vídeo: quem envia em retrato regista-se em input_text.chamadas_video_retrato e quem recebe troca o formato sozinho; portrait_entity muda a entidade) (vídeo em ecrã inteiro: quando chega imagem do outro lado o palco abre num modal com Reduzir, Câmara e Desligar; «Ampliar» no palco pequeno volta a abrir) (botão «Câmara» no palco de vídeo: troca entre as câmaras do dispositivo quando há mais de uma, e a escolha fica guardada neste browser; sem escolha guardada usa a câmara da frente, também pelo nome quando o browser ignora o pedido) (aviso «Sem som»: se o browser bloquear o áudio por a chamada ter começado sem um toque no ecrã, aparece um botão e qualquer toque ativa o som) (framed: true = painel com o contorno e os cantos dos cartões do tema) (contacts_icon = ícone antes do título dos contactos) (phone.header: false = sem a linha do telefone) (header: false = sem título nem botões de voltar) (phone.options: false = sem «Mais opções») — página Chamadas: o telefone (cartão voip-stack-card real, só emoldurado), Cozinha (Ligar num toque, Entrar em dois toques, Não incomodar); back = botões de voltar (tablets de parede); contacts = mosaicos grandes para chamar num toque; phone.state = faixa grande Atender/Rejeitar/Desligar; phone.dropin = entrada em curso (atende sozinho neste browser); phone.collapse = telefone original em «Mais opções»; phone.video = chamadas com vídeo (palco de vídeo durante a chamada, só os nossos botões); phone.camera = interruptor da câmara deste telefone; kitchen.volume = regulador do volume das chamadas; call_volume = nível mínimo do volume do tablet ao começar uma chamada (só com a interface JavaScript do Fully Kiosk; nunca baixa); ?atender=1 no endereço (vindo da notificação) = atende sozinho a chamada que estiver a tocar neste telefone e retira o parâmetro; video_quality = {width, height, fps, bitrate}: pede mais definição e débito à câmara deste telefone nas chamadas entre telefones da casa (só com o voip-stack v2026.11.0; noutra versão não faz nada); debug: true = linha pequena no palco com o tamanho e o ritmo da imagem recebida (↓) e enviada (↑); contacts[].group = título do grupo («Pessoas», «Divisões»): os mosaicos ficam agrupados, com um título pequeno por grupo, pela ordem em que os grupos aparecem (sem group fica a lista simples de sempre); com mais de 4 mosaicos passam a compactos (3 por linha em ecrãs estreitos, mais em ecrãs largos); contacts[].label = nome por extenso para as frases («quarto das crianças»); contacts[].peer = nome(s) do telefone tal como chega na chamada, quando é diferente de name e destination; primary = [contactos] = mosaicos grandes principais (destination pode ser um grupo de toque: «casa», «piso1», «rc»; caption = legenda quando há um só) e more = {label, title, contacts} = botão «Uma divisão…» que abre uma janela (em document.body, ancorada em cima, X, Esc ou toque fora fecham) com os restantes mosaicos: um toque liga e fecha; com primary/more a lista contacts é ignorada; ring_groups = {grupo: «para casa»} acrescenta o destino à frase de quem está a ligar, só quando o evento da chamada diz que o destino foi esse grupo */
 (() => {
 /* câmara da frente por omissão: em tablets com duas câmaras (Surface) o browser escolhe a de trás; aqui pede-se a da frente (ideal, nunca falha) sempre que o pedido não escolhe câmara */
 try {
@@ -432,6 +432,18 @@ class CasaCallsCard extends HTMLElement {
     setTimeout(() => { if (this._seq === id) { this._busy = null; this._sync(); } }, this._c.lock_seconds * 1000);
     let pr;
     try { pr = Promise.resolve(this._h.callService(p[0], p[1], {})); } catch (e) { pr = Promise.reject(e); }
+    /* voip-stack 2026.12+: o script só prepara a cozinha (ecrã, página, atendimento automático); a chamada tem de sair deste browser, quando o telefone da cozinha estiver pronto */
+    if (this._p12()) {
+      const t0 = Date.now(), dest = (this._k && this._k.destination) || 'Cozinha';
+      const tick = () => {
+        if (this._seq !== id) return;
+        const ks = this._s(this._k && this._k.state), st = ks ? ks.state : 'idle';
+        if (st === 'idle' && Date.now() - t0 >= 1500) { this._svc('call', Object.assign({ device_id: this._c.phone.device_id, destination: dest }, key === 'drop' ? { send_video: false } : this._vd({}))).catch(() => {}); return; }
+        if (st !== 'idle' && st !== 'offline' && st !== 'unavailable' && st !== 'unknown') return;
+        if (Date.now() - t0 < 25000) setTimeout(tick, 400);
+      };
+      setTimeout(tick, 400);
+    }
     pr.catch(() => {
       if (this._seq !== id) return;
       this._busy = null; this._err = key; this._sync();
@@ -471,12 +483,45 @@ class CasaCallsCard extends HTMLElement {
     const n = x ? (x.label || x.name) : (peer || 'Alguém'), ar = x && x.article ? String(x.article) : '';
     return { x, i: x ? this._cts.indexOf(x) : -1, subj: ar ? cap(ar) + ' ' + n : n, obj: ar ? ar + ' ' + n : n };
   }
-  _svc(service, data) { let pr; try { pr = Promise.resolve(this._h.callService('voip_stack', service, data)); } catch (e) { pr = Promise.reject(e); } return pr; }
+  /* voip-stack 2026.12+: o cartão do telefone tem modo de conta SIP e é ele que tem de fazer as chamadas deste browser (prepara o áudio e identifica o browser); o serviço direto é recusado */
+  _p12() { const el = this._phone; return el && typeof el._startAccountCall === 'function' && typeof el._startCall === 'function' ? el : null; }
+  _svc(service, data) {
+    const el = this._p12();
+    if (el && (service === 'call' || service === 'answer' || service === 'decline' || service === 'hangup')) {
+      const opt = data && data.send_video != null ? { sendVideo: !!data.send_video } : {};
+      const done = (pr) => Promise.resolve(pr).then((r) => { if (el._errorMsg) throw new Error(el._errorMsg); return r; });
+      try {
+        if (service === 'call') return done(el._startCall(String((data && data.destination) || ''), opt));
+        if (service === 'answer' && typeof el._answer === 'function') return done(el._answer(opt));
+        if (service === 'decline' && typeof el._decline === 'function') return Promise.resolve(el._decline());
+        if (service === 'hangup' && typeof el._hangup === 'function') return Promise.resolve(el._hangup());
+      } catch (e) { return Promise.reject(e); }
+    }
+    let pr; try { pr = Promise.resolve(this._h.callService('voip_stack', service, data)); } catch (e) { pr = Promise.reject(e); } return pr;
+  }
   /* com vídeo: a chamada/atendimento já vai com vídeo; quem decide se a câmara envia é o interruptor do telefone */
   _vd(d) { if (this._c.phone.video) d.send_video = true; else if (this._c.phone.video === false) d.send_video = false; return d; }
-  _camOn() { if (this._camPend) return this._camPend.val; const s = this._s(this._c.phone.camera); return !!s && s.state === 'on'; }
+  /* voip-stack 2026.12+: já não há interruptor «Send video» por conta; a câmara é uma preferência deste browser, guardada pelo cartão do telefone */
+  _cam12() { const el = this._p12(); return el && typeof el._toggleVideoCamera === 'function' && typeof el._videoCameraControlState === 'function' ? el : null; }
+  _camBad() { return this._cam12() ? false : this._bad(this._c.phone.camera); }
+  _camOn() {
+    if (this._camPend) return this._camPend.val;
+    const el = this._cam12();
+    if (el) { try { return !!el._videoCameraControlState().value; } catch (e) { return false; } }
+    const s = this._s(this._c.phone.camera); return !!s && s.state === 'on';
+  }
   _cam() {
-    const p = this._c.phone; if (!p.camera || this._bad(p.camera)) return;
+    const p = this._c.phone; if (!p.camera || this._camBad()) return;
+    const el12 = this._cam12();
+    if (el12) {
+      const val = !this._camOn(), id = (this._cseq = (this._cseq || 0) + 1);
+      this._camPend = { val, id }; this._sync();
+      const end = () => { try { el12._settingsOpen = false; if (typeof el12._render === 'function') el12._render(); } catch (e) { /* nada */ } if (this._camPend && this._camPend.id === id) { this._camPend = null; this._sync(); } };
+      setTimeout(end, 4000);
+      let pr; try { pr = Promise.resolve(el12._toggleVideoCamera(val)); } catch (e) { pr = Promise.reject(e); }
+      pr.then(end, end);
+      return;
+    }
     const val = !this._camOn(), id = (this._cseq = (this._cseq || 0) + 1);
     this._camPend = { val, id }; this._sync();
     setTimeout(() => { if (this._camPend && this._camPend.id === id) { this._camPend = null; this._sync(); } }, 4000);
@@ -891,7 +936,7 @@ class CasaCallsCard extends HTMLElement {
     const bC = live.querySelector('[data-call="camera"]'), pc = this._c.phone.camera, camUi = !!pc && ph === 'talk' && !(w.x && w.x.send_video === false);
     bC.hidden = !camUi;
     const bC2 = clip.querySelector('.vb2[data-call="camera"]'), bH2 = clip.querySelector('.vb2[data-call="hangup"]');
-    if (bC2) { const on2 = camUi && this._camOn(); bC2.hidden = !camUi; bC2.classList.toggle('von', on2); bC2.setAttribute('aria-pressed', String(on2)); bC2.disabled = camUi && (this._bad(pc) || !!this._camPend); bC2.querySelector('ha-icon').setAttribute('icon', on2 ? 'mdi:video' : 'mdi:video-off'); }
+    if (bC2) { const on2 = camUi && this._camOn(); bC2.hidden = !camUi; bC2.classList.toggle('von', on2); bC2.setAttribute('aria-pressed', String(on2)); bC2.disabled = camUi && (this._camBad() || !!this._camPend); bC2.querySelector('ha-icon').setAttribute('icon', on2 ? 'mdi:video' : 'mdi:video-off'); }
     if (bH2) bH2.disabled = !!act || ph === 'ending';
     /* som bloqueado pelo browser: botão de aviso enquanto a conversa estiver muda; verifica de segundo a segundo só durante a conversa */
     const bU = live.querySelector('[data-call="unmute"]'), mut = ph === 'talk' && ctxMuted();
@@ -900,7 +945,7 @@ class CasaCallsCard extends HTMLElement {
     else if (this._mpoll) { clearInterval(this._mpoll); this._mpoll = null; }
     if (camUi) {
       const on = this._camOn();
-      bC.classList.toggle('con', on); bC.setAttribute('aria-pressed', String(on)); bC.disabled = this._bad(pc) || !!this._camPend;
+      bC.classList.toggle('con', on); bC.setAttribute('aria-pressed', String(on)); bC.disabled = this._camBad() || !!this._camPend;
       bC.querySelector('ha-icon').setAttribute('icon', on ? 'mdi:video' : 'mdi:video-off');
       bC.querySelector('small').textContent = on ? 'ligada' : 'desligada';
       bC.setAttribute('aria-label', on ? 'Câmara ligada. Toca para desligar' : 'Câmara desligada. Toca para ligar');
