@@ -1,4 +1,4 @@
-/* casa-equipment-card v0.4.0 — faixa de estado em pills (casa-pills) em vez da frase de resumo; equipamentos: piscina, exaustores, rega, escritório e outros */
+/* casa-equipment-card v0.5.0 — barras de nível opcionais nos mosaicos (bars: tinteiros, etc.); faixa de estado em pills (casa-pills) em vez da frase de resumo; equipamentos: piscina, exaustores, rega, escritório e outros */
 const escE = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const nfE = (n, d = 0) => Number(n).toLocaleString('pt-PT', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
 const icE = (i, s = 20) => `<ha-icon icon="${escE(i)}" style="--mdc-icon-size:${s}px"></ha-icon>`;
@@ -68,9 +68,12 @@ class CasaEquipmentCard extends HTMLElement {
     let st = bad ? 'Sem ligação' : this._tpl(se ? (on ? (t.active_text || 'Ligado') : flag ? (t.on_text || 'Automático') : (t.off_text || 'Desligado')) : on ? (t.on_text || 'Ligado') : (t.off_text || 'Desligado'), t.vars);
     if (!bad && !on && t.since) st += ' · ' + agoE(this._s(t.entity).last_changed);
     if (left) st += ' · ' + left;
+    /* barras de nível opcionais (ex.: tinteiros): bars: [{name, entity, color?, low?}] */
+    const bl = bad ? [] : (t.bars || []).filter((x) => this._s(x.entity) && !this._bad(x.entity) && !isNaN(Number(this._s(x.entity).state)));
+    const bars = bl.length ? `<span class="bars">${bl.map((x) => { const n = Math.max(0, Math.min(100, Number(this._s(x.entity).state))), low = n <= (x.low == null ? 15 : x.low); return `<span class="bn">${escE(x.name || '')}</span><span class="bt"><span class="bf${low ? ' low' : ''}" style="width:${n}%${x.color && !low ? ';background:' + escE(x.color) : ''}"></span></span><span class="bv${low ? ' low' : ''}">${nfE(n)} %</span>`; }).join('')}</span>` : '';
     const html = `<div class="cell ${cls || ''}${on ? ' on' : ''}"><button class="tile ${cls || ''}${on ? ' on' : ''}" data-tile="${escE(key)}" data-info="${escE(t.entity)}" ${bad ? 'disabled' : ''} aria-pressed="${se ? flag : on}">
       <span class="ic">${icE(t.icon || 'mdi:power-plug')}</span>
-      <span class="tx"><span class="nm">${escE(t.name)}</span><span class="st${alert ? ' red' : ''}">${alert ? icE('mdi:alert-outline', 14) + escE(t.alert.text || 'Atenção') : escE(st)}</span></span></button>${this._settings(key, t.settings)}</div>`;
+      <span class="tx${bars ? ' wb' : ''}"><span class="nm">${escE(t.name)}</span><span class="st${alert ? ' red' : ''}">${alert ? icE('mdi:alert-outline', 14) + escE(t.alert.text || 'Atenção') : escE(st)}</span>${bars}</span></button>${this._settings(key, t.settings)}</div>`;
     return { html, on, bad };
   }
   _find(key) {
@@ -188,7 +191,11 @@ class CasaEquipmentCard extends HTMLElement {
       .step{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--card-background-color)}
       /* específicos desta página */
       .cols.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
-      .tx{display:flex;flex-direction:column;gap:2px;min-width:0}.grow{flex:1 1 120px}
+      .tx{display:flex;flex-direction:column;gap:2px;min-width:0}.tx.wb{flex:1 1 auto}
+      .bars{display:grid;grid-template-columns:auto minmax(40px,1fr) auto;gap:4px 8px;align-items:center;margin-top:4px;font-size:11px;color:var(--secondary-text-color);font-variant-numeric:tabular-nums}
+      .bt{height:4px;border-radius:2px;background:color-mix(in srgb,var(--primary-text-color) 14%,transparent);overflow:hidden;display:block}
+      .bf{display:block;height:100%;border-radius:2px;background:color-mix(in srgb,var(--primary-text-color) 70%,transparent)}.bf.low{background:var(--error-color,#ed8796)}.bv.low{color:var(--error-color,#ed8796)}
+      .tile.on .bars{color:inherit;opacity:.85}.grow{flex:1 1 120px}
       .ttl{font-size:16px;font-weight:600}
       .hd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:44px}
       .ic.lg{width:44px;height:44px;background:var(--card-background-color)}
