@@ -1,4 +1,4 @@
-/* casa-music-card v0.10.0 — botões − e + de volume em cada divisão; capa da música a tocar servida pelo Home Assistant (aparece também fora de casa / em HTTPS). v0.9.3: divisão com o amplificador Bluetooth desligado mostra «Sem amplificador» (e não «A tocar») e sai da lista de onde se ouve; abrir um artista mostra os álbuns (o Spotify não devolve músicas soltas do artista) e cada álbum abre a partir daí; corrige a janela (linhas e mosaicos esmagados com listas longas), Para ti em português e resumido, altura fixa em ecrãs largos; janela em leitor completo: capa, favorito, progresso, controlos e volume, com separadores A seguir, Para ti, Parecidas, Biblioteca, Pesquisar e DJ (pedido por texto, DJ automático, locutor); locutor entre músicas (AI Radio DJ do Music Assistant) escolhido na janela Gerir fila; janela Gerir fila com separador Pesquisar (mesma pesquisa do cartão); volume com escala não linear (metade da barra = 0–20%) e botões − e + de 1%; separador Fila mostra a lista (tocar numa música toca-a) e o botão Gerir abre a janela: tocar, tocar a seguir, remover, ordenar, baralhar/repetir, continuar com parecidas, transição suave, saltar segundos e músicas parecidas (mass_queue 0.11); cartão de música da casa (grupo permanente, Music Assistant); shortcuts[].card = cartão aberto dentro deste, como um separador ({leader} = coluna líder), em vez de navegar; progresso e durações, separador Fila e abrir álbuns/playlists/artistas na pesquisa (mass_queue) */
+/* casa-music-card v0.11.0 — tocar numa música da fila passa-a para a frente sem tirar as outras; botão Limpar no separador Fila. v0.10.0: botões − e + de volume em cada divisão; capa da música a tocar servida pelo Home Assistant (aparece também fora de casa / em HTTPS). v0.9.3: divisão com o amplificador Bluetooth desligado mostra «Sem amplificador» (e não «A tocar») e sai da lista de onde se ouve; abrir um artista mostra os álbuns (o Spotify não devolve músicas soltas do artista) e cada álbum abre a partir daí; corrige a janela (linhas e mosaicos esmagados com listas longas), Para ti em português e resumido, altura fixa em ecrãs largos; janela em leitor completo: capa, favorito, progresso, controlos e volume, com separadores A seguir, Para ti, Parecidas, Biblioteca, Pesquisar e DJ (pedido por texto, DJ automático, locutor); locutor entre músicas (AI Radio DJ do Music Assistant) escolhido na janela Gerir fila; janela Gerir fila com separador Pesquisar (mesma pesquisa do cartão); volume com escala não linear (metade da barra = 0–20%) e botões − e + de 1%; separador Fila mostra a lista (tocar numa música toca-a) e o botão Gerir abre a janela: tocar, tocar a seguir, remover, ordenar, baralhar/repetir, continuar com parecidas, transição suave, saltar segundos e músicas parecidas (mass_queue 0.11); cartão de música da casa (grupo permanente, Music Assistant); shortcuts[].card = cartão aberto dentro deste, como um separador ({leader} = coluna líder), em vez de navegar; progresso e durações, separador Fila e abrir álbuns/playlists/artistas na pesquisa (mass_queue) */
 const IC = {
   play: 'M8 5v14l11-7z', pause: 'M6 5h4v14H6zM14 5h4v14h-4z', prev: 'M6 6h2v12H6zM9.5 12 18 6v12z', next: 'M16 6h2v12h-2zM6 6l8.5 6L6 18z',
   stop: 'M6 6h12v12H6z', vol: 'M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z',
@@ -90,7 +90,7 @@ class CasaMusicCard extends HTMLElement {
       const txt = `<span class="rn">${esc(f.title)}</span><span class="rs">${esc(isCur ? ['A tocar', f.sub].filter(Boolean).join(' · ') : f.sub)}</span>`;
       return `<div class="res q${isCur ? ' cur' : ''}"${isCur ? ' aria-current="true"' : ''}>${img ? `<img class="th" loading="lazy" alt="" src="${esc(img)}">` : `<span class="th">${svg(IC.note, 18)}</span>`}${isCur ? `<div class="rmain">${txt}</div>` : `<button class="rmain" title="Tocar agora" data-qplay="${esc(it.queue_item_id)}">${txt}</button>`}${Number(it.duration || it.media_duration) > 0 ? `<span class="du">${fmt(it.duration || it.media_duration)}</span>` : ''}${f.src ? `<span class="src">${esc(f.src)}</span>` : ''}</div>`;
     };
-    return `<div class="qp"><div class="qh"><span class="qt">Fila · ${n}${plus ? '+' : ''} ${n === 1 ? 'música' : 'músicas'}</span><button class="chip" data-qmanage="1" aria-haspopup="dialog">Gerir</button></div>${row(q.items[cur], true)}${next.length ? '<div class="gh">A seguir</div>' + next.map((it) => row(it, false)).join('') : ''}${all.length > this._qN ? '<button class="chip more" data-qmoreitems="1">Mostrar mais</button>' : ''}</div>`;
+    return `<div class="qp"><div class="qh"><span class="qt">Fila · ${n}${plus ? '+' : ''} ${n === 1 ? 'música' : 'músicas'}</span>${all.length && this._h.services.mass_queue.clear_queue_from_here ? `<button class="chip${this._qArm ? ' warn' : ''}" data-qclear="1" aria-label="${this._qArm ? 'Toque outra vez para limpar o que vem a seguir' : 'Limpar a fila a seguir'}">${this._qArm ? 'Toque outra vez' : 'Limpar'}</button>` : ''}<button class="chip" data-qmanage="1" aria-haspopup="dialog">Gerir</button></div>${row(q.items[cur], true)}${next.length ? '<div class="gh">A seguir</div>' + next.map((it) => row(it, false)).join('') : ''}${all.length > this._qN ? '<button class="chip more" data-qmoreitems="1">Mostrar mais</button>' : ''}</div>`;
   }
   _qDraw() { if (this._drag) this._sig = ''; else this._render(); }
   async _qLoad() {
@@ -111,6 +111,15 @@ class CasaMusicCard extends HTMLElement {
     const find = (k) => (a[k] ? items.map((it, i) => (it[k] === a[k] ? i : -1)).filter((i) => i >= 0) : []);
     let m = find('media_content_id'); if (!m.length) m = find('media_title');
     return m.length ? m.reduce((b, i) => (Math.abs(i - exp) < Math.abs(b - exp) ? i : b), m[0]) : strict ? -1 : exp;
+  }
+  /* tocar já uma música da fila sem perder as que estavam antes dela: passa-a para a frente e avança */
+  _qJump(id) {
+    const lead = this._leader();
+    Promise.resolve(this._svc('mass_queue', 'move_queue_item_next', { entity: lead, queue_item_id: id }))
+      .then(() => this._svc('media_player', 'media_next_track', {}, { entity_id: lead }))
+      .catch(() => {})
+      .then(() => { this._qLoad(); clearTimeout(this._qAft); this._qAft = setTimeout(() => this._qLoad(), 1500); });
+    this._qOpen = null; this._render();
   }
   _qAct(svc, data) {
     Promise.resolve(this._svc('mass_queue', svc, Object.assign({ entity: this._leader() }, data))).catch(() => {});
@@ -248,7 +257,7 @@ class CasaMusicCard extends HTMLElement {
     on('[data-dview]', 'click', (el) => { this._dView = el.dataset.dview; this._dEdit = false; if (this._dView === 'sim') this._simLoad(); if (this._dView === 'rec') this._recLoad(); if (this._dView === 'lib') this._libLoad(); this._dlgRender(); if (this._dView === 'search') { const si = D.querySelector('input[type=search]'); if (si) si.focus(); } });
     on('[data-dedit]', 'click', () => { this._dEdit = !this._dEdit; this._dlgRender(); });
     on('[data-dmore]', 'click', () => { this._qN += 20; this._dlgRender(); });
-    on('[data-dplay]', 'click', (el) => { const name = (el.querySelector('.rn') || {}).textContent || 'música'; this._qAct('play_queue_item', { queue_item_id: el.dataset.dplay }); this._wait('q' + el.dataset.dplay, name); });
+    on('[data-dplay]', 'click', (el) => { const name = (el.querySelector('.rn') || {}).textContent || 'música'; this._qJump(el.dataset.dplay); this._wait('q' + el.dataset.dplay, name); });
     on('[data-dact]', 'click', (el) => this._qAct(el.dataset.dact, { queue_item_id: el.dataset.id }));
     on('[data-dskip]', 'click', (el) => { Promise.resolve(this._svc('mass_queue', 'skip', { entity: lead, skip_seconds: Number(el.dataset.dskip) })).catch(() => {}); this._pgLocal = null; });
     on('[data-dopt]', 'click', (el) => {
@@ -576,7 +585,8 @@ class CasaMusicCard extends HTMLElement {
     }
     on('[data-qhint]', 'click', () => this._qHint());
     on('[data-qmanage]', 'click', () => this._dlgOpen());
-    on('[data-qplay]', 'click', (el) => { const name = (el.querySelector('.rn') || {}).textContent || 'música'; this._qAct('play_queue_item', { queue_item_id: el.dataset.qplay }); this._wait('q' + el.dataset.qplay, name); });
+    on('[data-qplay]', 'click', (el) => { const name = (el.querySelector('.rn') || {}).textContent || 'música'; this._qJump(el.dataset.qplay); this._wait('q' + el.dataset.qplay, name); });
+    on('[data-qclear]', 'click', () => { clearTimeout(this._qArmT); if (!this._qArm) { this._qArm = true; this._qArmT = setTimeout(() => { this._qArm = false; this._render(); }, 5000); this._render(); return; } this._qArm = false; this._qAct('clear_queue_from_here', {}); });
     on('[data-qmoreitems]', 'click', () => { this._qN += 20; this._render(); });
     const info = () => this.dispatchEvent(new CustomEvent('hass-more-info', { bubbles: true, composed: true, detail: { entityId: this._leader() } }));
     on('[data-info]', 'click', info);
