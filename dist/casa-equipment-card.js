@@ -1,4 +1,4 @@
-/* casa-equipment-card v0.5.0 — barras de nível opcionais nos mosaicos (bars: tinteiros, etc.); faixa de estado em pills (casa-pills) em vez da frase de resumo; equipamentos: piscina, exaustores, rega, escritório e outros */
+/* casa-equipment-card v0.6.0 — painel do exaustor da cozinha (hood: níveis, intensivo, automático, inércia e luz, via Home Connect); barras de nível opcionais nos mosaicos (bars: tinteiros, etc.); faixa de estado em pills (casa-pills) em vez da frase de resumo; equipamentos: piscina, exaustores, rega, escritório e outros */
 const escE = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const nfE = (n, d = 0) => Number(n).toLocaleString('pt-PT', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
 const icE = (i, s = 20) => `<ha-icon icon="${escE(i)}" style="--mdc-icon-size:${s}px"></ha-icon>`;
@@ -13,9 +13,9 @@ const agoE = (iso) => {
 };
 
 class CasaEquipmentCard extends HTMLElement {
-  constructor() { super(); this.attachShadow({ mode: 'open' }); this._sig = ''; this._set = {}; }
+  constructor() { super(); this.attachShadow({ mode: 'open' }); this._sig = ''; this._set = {}; this._hp = null; }
   setConfig(c) {
-    if (!c.pool && !c.fans && !c.irrigation && !c.office && !(c.misc || []).length) throw new Error('Defina pelo menos um grupo');
+    if (!c.pool && !c.fans && !c.hood && !c.irrigation && !c.office && !(c.misc || []).length) throw new Error('Defina pelo menos um grupo');
     this._c = Object.assign({ misc: [] }, c);
   }
   getCardSize() { return 12; }
@@ -91,6 +91,32 @@ class CasaEquipmentCard extends HTMLElement {
     if (dom === 'climate') return this._h.callService('climate', on ? 'turn_off' : 'turn_on', {}, { entity_id: t.entity });
     this._h.callService('homeassistant', on ? 'turn_off' : 'turn_on', {}, { entity_id: t.entity });
   }
+  /* exaustor (Home Connect): estado atual {k: off|l1..|i1..|auto|delay, text, fan, bad} */
+  _hoodState() {
+    const g = this._c.hood, s = (e) => (e && this._s(e) ? this._s(e).state : '');
+    if (!this._s(g.power) || s(g.power) === 'unavailable') return { k: '', text: 'Sem ligação', fan: false, bad: true };
+    if (s(g.power) !== 'on') return { k: 'off', text: 'Desligado', fan: false };
+    const pr = s(g.program), it = (s(g.intensive).match(/intensive_stage_(\d)$/) || [])[1], lv = (s(g.level).match(/fan_stage_0?(\d)$/) || [])[1];
+    if (/hood_automatic$/.test(pr)) return { k: 'auto', text: 'Automático · ajusta-se aos vapores', fan: true };
+    if (/delayed_shut_off$/.test(pr)) { const f = g.finish && !this._bad(g.finish) ? Date.parse(s(g.finish)) : 0, m = f ? (f - Date.now()) / 60000 : 0; return { k: 'delay', text: 'Inércia' + (m > 0.5 ? ' · desliga-se em ' + durE(m) : ' · a terminar'), fan: true }; }
+    if (it) return { k: 'i' + it, text: 'Intensivo ' + it, fan: true };
+    if (lv) return { k: 'l' + lv, text: 'Nível ' + lv, fan: true };
+    return { k: 'off', text: 'Ventilador parado', fan: false };
+  }
+  _hoodSet(k) {
+    const g = this._c.hood, h = this._h, ent = h.entities && h.entities[g.power], dev = g.device_id || (ent && ent.device_id);
+    const P = 'cooking_common_program_hood_', prog = (program, opt) => h.callService('home_connect', 'set_program_and_options', Object.assign({ device_id: dev, affects_to: 'active_program', program: P + program }, opt || {}));
+    let r;
+    if (k === 'off') r = h.callService('switch', 'turn_off', {}, { entity_id: g.power });
+    else if (!dev) return;
+    else if (k === 'auto') r = prog('automatic');
+    else if (k === 'delay') r = prog('delayed_shut_off');
+    else if (k[0] === 'i') r = prog('venting', { cooking_common_option_hood_intensive_level: 'cooking_hood_enum_type_intensive_stage_intensive_stage_' + k.slice(1) });
+    else r = prog('venting', { cooking_common_option_hood_venting_level: 'cooking_hood_enum_type_stage_fan_stage_0' + k.slice(1) });
+    this._hp = { k, t: Date.now() }; this._render();
+    clearTimeout(this._hpt); this._hpt = setTimeout(() => this._render(), 7100);
+    if (r && r.catch) r.catch(() => { this._hp = null; this._render(); });
+  }
   _render() {
     const h = this._h, c = this._c; if (!h || !c) return;
     let running = 0; const warns = [], panels = [];
@@ -125,6 +151,18 @@ class CasaEquipmentCard extends HTMLElement {
       }).join('');
       panels.push(`<section class="panel" aria-label="${escE(g.name)}"><div class="hd"><span class="tx grow"><span class="ttl">${escE(g.name)}</span>${g.subtitle ? `<span class="cap">${escE(g.subtitle)}</span>` : ''}</span>${g.auto ? this._switch('fans', 'Automático', g.auto) : ''}</div>
         <div class="grid">${tiles}</div></section>`);
+    }
+    if (c.hood) {
+      const g = c.hood, st = this._hoodState(), pend = this._hp && Date.now() - this._hp.t < 7000 && this._hp.k !== st.k ? this._hp.k : null, sel = pend || st.k;
+      if (!pend) this._hp = null;
+      if (st.fan) running++;
+      const w = g.watts ? this._num(g.watts) : null, lv = g.levels || [1, 2, 3], iv = g.intensive_levels || [1, 2];
+      const sb = (k, label, aria, dis) => `<button class="sb${sel === k ? ' on' : ''}${pend === k ? ' pend' : ''}" data-hood="${k}" aria-pressed="${sel === k}" aria-label="${escE(aria)}" ${st.bad || dis ? 'disabled' : ''}>${label}</button>`;
+      panels.push(`<section class="panel" aria-label="${escE(g.name || 'Exaustor')}">
+        <div class="hd"><button class="ic lg${st.fan ? ' run' : ''}" data-info="${escE(g.power)}" aria-label="Detalhes do exaustor">${icE(g.icon || 'mdi:range-hood', 22)}</button><span class="tx grow"><span class="ttl">${escE(g.name || 'Exaustor')}</span><span class="cap">${escE(st.text)}${st.fan && w != null && w > 0 ? ' · ' + nfE(w) + ' W' : ''}</span></span>${g.light ? this._switch('hoodl', 'Luz', g.light) : ''}</div>
+        <div class="seg" role="group" aria-label="Intensidade">${sb('off', icE('mdi:power', 20), 'Desligar')}${lv.map((n) => sb('l' + n, n, 'Nível ' + n)).join('')}${iv.map((n) => sb('i' + n, `<span class="sm">Int.</span>${n}`, 'Intensivo ' + n)).join('')}</div>
+        <div class="seg two" role="group" aria-label="Modo">${g.auto === false ? '' : sb('auto', icE('mdi:fan-auto', 18) + '<span class="sl">Automático</span>', 'Modo automático')}${g.delayed === false ? '' : sb('delay', icE('mdi:fan-clock', 18) + '<span class="sl">Inércia</span>', 'Funcionamento por inércia: trabalha mais uns minutos e desliga-se', !st.fan && sel !== 'delay')}</div>
+      </section>`);
     }
     const iR = panels.length, rR = running;
     if (c.irrigation) {
@@ -227,6 +265,11 @@ class CasaEquipmentCard extends HTMLElement {
       .prow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;border-top:1px solid var(--divider-color);padding:0 4px}
       .prow .st{flex:none;font-size:13px}
       .floor{display:flex;align-items:center;gap:12px;margin:10px 0 -4px}.fn{font-size:17px;font-weight:600}.fc{font-size:13px;color:var(--secondary-text-color)}.fl{flex:1;height:1px;background:var(--divider-color,rgba(127,127,127,.3))}
+      .seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:6px}.seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .sb{min-height:48px;border-radius:12px;background:var(--card-background-color);display:flex;align-items:center;justify-content:center;gap:6px;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;text-align:center;min-width:0}
+      .sb .sm{font-size:12px;font-weight:500;opacity:.7}.sb .sl{font-size:14px;font-weight:500}
+      .sb.on{background:var(--primary-text-color);color:var(--card-background-color)}.sb.pend{opacity:.6}
+      .ic.lg.run{background:var(--primary-color);color:#181926}
     </style>
     <ha-card>
       ${(window.__casaPills ? window.__casaPills.row([{ icon: 'mdi:power-plug-outline', label: 'Ligados', value: running ? (running === 1 ? '1 equipamento' : running + ' equipamentos') : 'Nenhum' }].concat(warns.map((w) => ({ icon: 'mdi:alert-outline', label: 'Aviso', value: w.replace(/^a piscina tem um aviso por resolver$/, 'Piscina por resolver').replace(/^./, (ch) => ch.toUpperCase()), tone: 'bad' })))) : '')}
@@ -248,6 +291,7 @@ class CasaEquipmentCard extends HTMLElement {
       if (pos == null) return h.callService('cover', d > 0 ? 'open_cover' : 'close_cover', {}, { entity_id: r.entity });
       h.callService('cover', 'set_cover_position', { position: Math.max(0, Math.min(100, pos + d * r.step)) }, { entity_id: r.entity });
     }));
+    R.querySelectorAll('[data-hood]').forEach((el) => el.addEventListener('click', () => this._hoodSet(el.dataset.hood)));
     R.querySelectorAll('[data-info]').forEach((el) => {
       let t = null, held = false;
       el.addEventListener('pointerdown', () => { held = false; t = setTimeout(() => { held = true; this._fire(el.dataset.info); }, 550); });
@@ -263,4 +307,4 @@ class CasaEquipmentCard extends HTMLElement {
 }
 if (!customElements.get('casa-equipment-card')) customElements.define('casa-equipment-card', CasaEquipmentCard);
 window.customCards = window.customCards || [];
-window.customCards.push({ type: 'casa-equipment-card', name: 'Casa · Equipamentos', description: 'Piscina, exaustores, rega, escritório e outros equipamentos.' });
+window.customCards.push({ type: 'casa-equipment-card', name: 'Casa · Equipamentos', description: 'Piscina, exaustores, exaustor da cozinha, rega, escritório e outros equipamentos.' });
