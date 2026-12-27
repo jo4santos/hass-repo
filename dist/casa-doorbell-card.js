@@ -1,4 +1,4 @@
-/* casa-doorbell-card v0.3.0 — campainha com vídeo e botões da casa (dnd = Não incomodar; links = trocar de campainha;
+/* casa-doorbell-card v0.3.2 (ring_ack = avisa uma entidade quando a janela abriu sozinha por um toque; auto_close_seconds = fecha sozinha se ninguém mexer) — campainha com vídeo e botões da casa (dnd = Não incomodar; links = trocar de campainha;
    history = cartão do separador Histórico, criado só ao abrir; launcher:false = sem mosaico, só a janela). O vídeo é um advanced-camera-card real
    (criado pelos card helpers com a configuração em camera_card, menu próprio escondido por menu.style: none); os botões
    deste cartão mandam-lhe as ações dele (evento ll-custom no próprio elemento, formato fire-dom-event + advanced_camera_card_action).
@@ -10,7 +10,7 @@
    gates + gates_enabled (false = mosaicos desativados); vigia do vídeo: recupera sozinho se o vídeo parar (máx. 3 por abertura);
    debug = linha de tempos e interruptores de comparação. Não altera nem substitui nenhum cartão existente. */
 (() => {
-const VER = '0.3.1';
+const VER = '0.3.2';
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ACC = 'advanced-camera-card', SIG = 'casa_doorbell';
 const MODES = ['always', 'open', 'answer'], MODE_PT = { always: 'sempre ligado', open: 'ligar ao abrir', answer: 'ligar ao atender' };
@@ -186,7 +186,7 @@ class CasaDoorbellCard extends HTMLElement {
     this._T.ring = now(); this._log('a tocar');
     if (this._tab === 'hist') this._setTab('live');
     if (this._c.open_on_ring === false || !this.isConnected) return;
-    if (this._popup) { if (!this._open) this._reqOpen(); }
+    if (this._popup) { if (!this._open) { this._byRing = true; this._touched = false; this._reqOpen(); } }
     else if (this._c.open_hash && location.hash !== this._c.open_hash) this._nav(this._c.open_hash, true);
   }
 
@@ -212,10 +212,11 @@ class CasaDoorbellCard extends HTMLElement {
     try { if (!this._dlg.open) this._dlg.showModal(); } catch (e) { this._dlg.setAttribute('open', ''); }
     try { this._dlg.focus({ preventScroll: true }); } catch (e) { /* nada */ }
     this._mkCam(); this._openMic(); this._gcams(true); this._sync();
+    if (this._byRing) this._ack();
     this._log('aberto', this._T.openVideo === 0 ? 'vídeo já pronto' : 'vídeo por carregar');
   }
   _hide() {
-    this._open = false; this._pushed = false;
+    this._open = false; this._pushed = false; this._byRing = false;
     // nunca fica microfone nem som ligados numa janela fechada
     if (this._cam) {
       const m = this._pref().mode;
@@ -440,8 +441,24 @@ class CasaDoorbellCard extends HTMLElement {
       this._sync();
     } else if (t - w.softAt > 4000) { w.stage = 0; w.bad = null; this._recreate(false); }
   }
+  /* ring_ack: { entity, users } — quando a janela abre sozinha por um toque, e o utilizador é um dos indicados, liga essa entidade
+     (a automação do tablet fica a saber que não precisa de recarregar a página). */
+  _ack() {
+    const a = this._c.ring_ack, h = this._hass;
+    if (!a || !a.entity || !h) return;
+    const me = String((h.user && h.user.name) || '').toLowerCase(), us = (Array.isArray(a.users) ? a.users : [a.users]).filter(Boolean).map((u) => String(u).toLowerCase());
+    if (us.length && !us.includes(me)) return;
+    try { h.callService('homeassistant', 'turn_on', {}, { entity_id: a.entity }); this._log('aviso de janela aberta enviado'); } catch (e) { /* nada */ }
+  }
+  /* auto_close_seconds: janela aberta por um toque e em que ninguém mexeu fecha-se sozinha passado este tempo */
+  _autoClose() {
+    const n = Number(this._c.auto_close_seconds);
+    if (!(n > 0) || !this._open || !this._byRing || this._touched || this._talking || this._pending || this._mic.connected) return;
+    if (this._T.ring != null && now() - this._T.ring > n * 1000) { this._byRing = false; this._log('fechada sozinha'); this._reqClose(); }
+  }
   _tick() {
     if (!this.isConnected) return;
+    this._autoClose();
     if (this._cam) {
       this._track();
       const p = this._playing(), T = this._T;
@@ -523,6 +540,7 @@ class CasaDoorbellCard extends HTMLElement {
       : body);
     const $ = (id) => sr.getElementById(id);
     this._dlg = $('dlg'); this._slot = $('slot'); this._cover = $('cover');
+    this._dlg.addEventListener('pointerdown', () => { this._touched = true; }, true);
     // sinais do cartão (automations → fire-dom-event) sobem a partir do elemento dele; ficam por aqui
     this._slot.addEventListener('ll-custom', (ev) => { const d = ev.detail; if (d && typeof d === 'object' && SIG in d) { ev.stopPropagation(); this._signal(d); } });
     this._slot.addEventListener(ACC + ':media:loaded', (ev) => {
