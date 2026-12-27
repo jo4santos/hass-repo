@@ -97,7 +97,7 @@ class CasaEquipmentCard extends HTMLElement {
     if (!this._s(g.power) || s(g.power) === 'unavailable') return { k: '', text: 'Sem ligação', fan: false, bad: true };
     if (s(g.power) !== 'on') return { k: 'off', text: 'Desligado', fan: false };
     const pr = s(g.program), it = (s(g.intensive).match(/intensive_stage_(\d)$/) || [])[1], lv = (s(g.level).match(/fan_stage_0?(\d)$/) || [])[1];
-    if (/hood_automatic$/.test(pr)) return { k: 'auto', text: 'Automático · ajusta-se aos vapores', fan: true };
+    if (/hood_automatic$/.test(pr)) return { k: 'auto', text: 'Automático', fan: true };
     if (/delayed_shut_off$/.test(pr)) { const f = g.finish && !this._bad(g.finish) ? Date.parse(s(g.finish)) : 0, m = f ? (f - Date.now()) / 60000 : 0; return { k: 'delay', text: 'A ventilar' + (m > 0.5 ? ' · desliga-se em ' + durE(m) : ' · a terminar'), fan: true }; }
     if (it) return { k: 'i' + it, text: 'Intensivo ' + it, fan: true };
     if (lv) return { k: 'l' + lv, text: 'Nível ' + lv, fan: true };
