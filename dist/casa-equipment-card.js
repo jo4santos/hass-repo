@@ -1,4 +1,4 @@
-/* casa-equipment-card v0.6.0 — painel do exaustor da cozinha (hood: níveis, intensivo, automático, inércia e luz, via Home Connect); barras de nível opcionais nos mosaicos (bars: tinteiros, etc.); faixa de estado em pills (casa-pills) em vez da frase de resumo; equipamentos: piscina, exaustores, rega, escritório e outros */
+/* casa-equipment-card v0.6.1 — exaustor: «Ventilar» em vez de «Inércia» e há quanto tempo está ligado; v0.6.0: painel do exaustor da cozinha (hood: níveis, intensivo, automático, inércia e luz, via Home Connect); barras de nível opcionais nos mosaicos (bars: tinteiros, etc.); faixa de estado em pills (casa-pills) em vez da frase de resumo; equipamentos: piscina, exaustores, rega, escritório e outros */
 const escE = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const nfE = (n, d = 0) => Number(n).toLocaleString('pt-PT', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
 const icE = (i, s = 20) => `<ha-icon icon="${escE(i)}" style="--mdc-icon-size:${s}px"></ha-icon>`;
@@ -98,7 +98,7 @@ class CasaEquipmentCard extends HTMLElement {
     if (s(g.power) !== 'on') return { k: 'off', text: 'Desligado', fan: false };
     const pr = s(g.program), it = (s(g.intensive).match(/intensive_stage_(\d)$/) || [])[1], lv = (s(g.level).match(/fan_stage_0?(\d)$/) || [])[1];
     if (/hood_automatic$/.test(pr)) return { k: 'auto', text: 'Automático · ajusta-se aos vapores', fan: true };
-    if (/delayed_shut_off$/.test(pr)) { const f = g.finish && !this._bad(g.finish) ? Date.parse(s(g.finish)) : 0, m = f ? (f - Date.now()) / 60000 : 0; return { k: 'delay', text: 'Inércia' + (m > 0.5 ? ' · desliga-se em ' + durE(m) : ' · a terminar'), fan: true }; }
+    if (/delayed_shut_off$/.test(pr)) { const f = g.finish && !this._bad(g.finish) ? Date.parse(s(g.finish)) : 0, m = f ? (f - Date.now()) / 60000 : 0; return { k: 'delay', text: 'A ventilar' + (m > 0.5 ? ' · desliga-se em ' + durE(m) : ' · a terminar'), fan: true }; }
     if (it) return { k: 'i' + it, text: 'Intensivo ' + it, fan: true };
     if (lv) return { k: 'l' + lv, text: 'Nível ' + lv, fan: true };
     return { k: 'off', text: 'Ventilador parado', fan: false };
@@ -159,9 +159,9 @@ class CasaEquipmentCard extends HTMLElement {
       const w = g.watts ? this._num(g.watts) : null, lv = g.levels || [1, 2, 3], iv = g.intensive_levels || [1, 2];
       const sb = (k, label, aria, dis) => `<button class="sb${sel === k ? ' on' : ''}${pend === k ? ' pend' : ''}" data-hood="${k}" aria-pressed="${sel === k}" aria-label="${escE(aria)}" ${st.bad || dis ? 'disabled' : ''}>${label}</button>`;
       panels.push(`<section class="panel" aria-label="${escE(g.name || 'Exaustor')}">
-        <div class="hd"><button class="ic lg${st.fan ? ' run' : ''}" data-info="${escE(g.power)}" aria-label="Detalhes do exaustor">${icE(g.icon || 'mdi:range-hood', 22)}</button><span class="tx grow"><span class="ttl">${escE(g.name || 'Exaustor')}</span><span class="cap">${escE(st.text)}${st.fan && w != null && w > 0 ? ' · ' + nfE(w) + ' W' : ''}</span></span>${g.light ? this._switch('hoodl', 'Luz', g.light) : ''}</div>
+        <div class="hd"><button class="ic lg${st.fan ? ' run' : ''}" data-info="${escE(g.power)}" aria-label="Detalhes do exaustor">${icE(g.icon || 'mdi:air-filter', 22)}</button><span class="tx grow"><span class="ttl">${escE(g.name || 'Exaustor')}</span><span class="cap">${escE(st.text)}${st.fan ? ' · ligado ' + agoE(this._s(g.power).last_changed).replace('agora mesmo', 'agora') : ''}${st.fan && w != null && w > 0 ? ' · ' + nfE(w) + ' W' : ''}</span></span>${g.light ? this._switch('hoodl', 'Luz', g.light) : ''}</div>
         <div class="seg" role="group" aria-label="Intensidade">${sb('off', icE('mdi:power', 20), 'Desligar')}${lv.map((n) => sb('l' + n, n, 'Nível ' + n)).join('')}${iv.map((n) => sb('i' + n, `<span class="sm">Int.</span>${n}`, 'Intensivo ' + n)).join('')}</div>
-        <div class="seg two" role="group" aria-label="Modo">${g.auto === false ? '' : sb('auto', icE('mdi:fan-auto', 18) + '<span class="sl">Automático</span>', 'Modo automático')}${g.delayed === false ? '' : sb('delay', icE('mdi:fan-clock', 18) + '<span class="sl">Inércia</span>', 'Funcionamento por inércia: trabalha mais uns minutos e desliga-se', !st.fan && sel !== 'delay')}</div>
+        <div class="seg two" role="group" aria-label="Modo">${g.auto === false ? '' : sb('auto', icE('mdi:fan-auto', 18) + '<span class="sl">Automático</span>', 'Modo automático')}${g.delayed === false ? '' : sb('delay', icE('mdi:fan-clock', 18) + '<span class="sl">Ventilar</span>', 'Ventilar: trabalha mais uns minutos e desliga-se sozinho', !st.fan && sel !== 'delay')}</div>
       </section>`);
     }
     const iR = panels.length, rR = running;
