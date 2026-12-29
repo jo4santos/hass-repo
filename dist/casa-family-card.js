@@ -1,4 +1,4 @@
-/* casa-family-card v0.17.1 (routine_active: entidade que, em off, esconde a rotina da manhã e o contador) (abre com os últimos dados guardados no dispositivo e atualiza a seguir) (listas pedidas em paralelo) (tasks[].prefix, tasks_title / tasks_icon, tasks_summary: false, tasks_empty) (janelas de adicionar maiores, lista de sugestões mais alta) (shopping.icon) (shopping.heading: true = título das compras em grande) — estado da família legível à distância; leave = contador até à hora de sair (mostrador de relógio + minutos, cor por urgência) no topo da rotina da manhã; ações com icon/icon_only (placement: header = botão na faixa das tarefas); footer_link; ação add_task = folha "Tarefas para <dia>" (dia, tarefa, descrição, sugestões do histórico, plano do dia); bloco shopping = compras com folha "Lista de compras" (sugestões do histórico; shopping.suggestions = sementes); editar/apagar tarefas e compras nas folhas (lápis), ou manter premido / botão direito / tecla E numa linha do cartão; shopping.history = lista to-do com o histórico partilhado das sugestões; as duas folhas usam as mesmas linhas, botões e disposição; add_task.recurring = tarefas criadas por um automatismo ([{name, weekdays: [mon..sun], time?, entity?}]): aparecem no plano do dia como linhas só de leitura ("recorrente") enquanto o item real não existe; "Ver lista" / "Ver mais (N)" = modo de compras (ecrã inteiro no telemóvel: lista completa, toque marca como comprado, grupo "No carrinho", ecrã sempre ligado) */
+/* casa-family-card v0.18.0 (shopping.images: miniatura por item de compras, guardada em /local/compras; trocar por foto ou novo desenho) (routine_active: entidade que, em off, esconde a rotina da manhã e o contador) (abre com os últimos dados guardados no dispositivo e atualiza a seguir) (listas pedidas em paralelo) (tasks[].prefix, tasks_title / tasks_icon, tasks_summary: false, tasks_empty) (janelas de adicionar maiores, lista de sugestões mais alta) (shopping.icon) (shopping.heading: true = título das compras em grande) — estado da família legível à distância; leave = contador até à hora de sair (mostrador de relógio + minutos, cor por urgência) no topo da rotina da manhã; ações com icon/icon_only (placement: header = botão na faixa das tarefas); footer_link; ação add_task = folha "Tarefas para <dia>" (dia, tarefa, descrição, sugestões do histórico, plano do dia); bloco shopping = compras com folha "Lista de compras" (sugestões do histórico; shopping.suggestions = sementes); editar/apagar tarefas e compras nas folhas (lápis), ou manter premido / botão direito / tecla E numa linha do cartão; shopping.history = lista to-do com o histórico partilhado das sugestões; as duas folhas usam as mesmas linhas, botões e disposição; add_task.recurring = tarefas criadas por um automatismo ([{name, weekdays: [mon..sun], time?, entity?}]): aparecem no plano do dia como linhas só de leitura ("recorrente") enquanto o item real não existe; "Ver lista" / "Ver mais (N)" = modo de compras (ecrã inteiro no telemóvel: lista completa, toque marca como comprado, grupo "No carrinho", ecrã sempre ligado) */
 const escF = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const CHECK = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 const FM_PLUS = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>';
@@ -82,6 +82,15 @@ textarea{flex:none;display:block;height:44px;max-height:104px;padding:11px 12px;
 .mf .btn{flex:0 1 auto;min-height:48px;padding:4px 16px;gap:6px;font-size:16px;white-space:normal}.mf .btn svg{flex:none;display:block}.mf [data-x="madd"]{flex:none;white-space:nowrap}
 @media (max-width:359px){.mf .btn{padding:4px 12px}.mf .mx{display:none}}.mf .btn[aria-disabled="true"]{opacity:.45;cursor:default}.mf .btn.dng{background:var(--error-color,#ed8796);color:#fff;font-weight:600}
 .mm{position:absolute;left:0;right:0;bottom:calc(100% + 8px);padding:12px 14px;border-radius:12px;background:var(--ha-card-background,var(--card-background-color,#24273a));box-shadow:inset 0 0 0 1px var(--error-color,#ed8796);color:var(--error-color,#ed8796);font-size:16px;overflow-wrap:anywhere}
+/* imagens dos itens de compras */
+.sheet:has(.iv){min-height:min(600px,calc(var(--vvh,100vh) - 48px))}.it{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.th{pointer-events:none;flex:none;display:block;width:36px;height:36px;border-radius:9px;object-fit:cover;background:#f4efe6}.th.ph{display:grid;place-items:center;background:var(--ha-card-background,var(--card-background-color,#24273a));color:var(--secondary-text-color);font-size:15px;font-weight:600;text-transform:uppercase}
+.it>.th{margin:0 -2px}.mi .th{width:56px;height:56px;border-radius:12px;font-size:20px}.sc .th{width:24px;height:24px;border-radius:7px;margin:0 0 0 -2px}
+.qr{display:flex;align-items:center;justify-content:space-between;gap:8px}.ib{flex:none;min-height:44px;padding:4px 12px 4px 4px;border-radius:12px;background:var(--secondary-background-color);display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:500}
+.iv{position:absolute;inset:0;z-index:5;border-radius:inherit;background:var(--ha-card-background,var(--card-background-color,#24273a));padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+.iv h3{margin:0;font-size:20px;font-weight:600;overflow-wrap:anywhere}.iv .th{width:min(320px,70vw,45vh);height:min(320px,70vw,45vh);border-radius:24px;font-size:72px;transition:opacity .2s}.iv.busy .th{opacity:.35}
+.iv .bs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%;max-width:420px}.iv .btn{flex:1 1 150px;position:relative;min-height:48px;font-size:15px;white-space:normal}.iv .btn input{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;opacity:0;cursor:pointer;font-size:0}.iv .btn:focus-within{outline:2px solid var(--primary-color);outline-offset:2px}.iv.busy .btn:not([data-x="ivx"]){opacity:.45;pointer-events:none}
+.iv .im{min-height:20px;font-size:14px;color:var(--secondary-text-color)}.iv .im.bad{color:var(--error-color,#ed8796)}
 [hidden]{display:none !important}
 `;
 const FM_WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], FM_MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -95,6 +104,24 @@ const fmQty = (s) => {
 };
 const fmQJoin = (name, q, qt) => name + (qt ? ' (' + qt + ')' : q > 1 ? ' ×' + q : '');
 const fmNorm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+/* imagens das compras: um ficheiro por nome em /local/compras/<nome>.webp; index.json diz quais existem e a versão (hora do ficheiro). O nome do ficheiro é o mesmo que o slugify do Home Assistant dá */
+const fmSlug = (s) => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 80);
+const fmImg = {
+  idx: (() => { try { return JSON.parse(localStorage.getItem('casa-family-card:shop-img')) || {}; } catch (e) { return {}; } })(), t: 0, p: null,
+  load(force) {
+    if (this.p) return force ? this.p.then(() => this.load(true)) : this.p;
+    if (!force && Date.now() - this.t < 10000) return Promise.resolve(false);
+    this.t = Date.now();
+    this.p = fetch('/local/compras/index.json?t=' + this.t, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (!d || typeof d !== 'object') return false;
+      const a = JSON.stringify(d), ch = a !== JSON.stringify(this.idx); this.idx = d;
+      if (ch) { try { localStorage.setItem('casa-family-card:shop-img', a); } catch (e) { /* sem armazenamento */ } } return ch;
+    }).catch(() => false).then((x) => { this.p = null; return x; });
+    return this.p;
+  },
+  url(name) { const k = fmSlug(name), v = Object.prototype.hasOwnProperty.call(this.idx, k) ? this.idx[k] : 0; return v ? '/local/compras/' + k + '.webp?v=' + v : ''; },
+  html(name, ph) { const u = this.url(name), l = String(name || '').trim().charAt(0); return u ? `<img class="th" src="${u}" alt="" decoding="async" draggable="false">` : ph === false ? '' : `<span class="th ph" aria-hidden="true">${escF(l)}</span>`; },
+};
 const fmNm = (t, desc, pill) => `<span class="nm">${escF(t)}${desc ? `<span class="ds">${escF(desc)}</span>` : ''}</span>${pill ? `<span class="qp">${escF(pill)}</span>` : ''}`;
 const fmRow = (n, desc) => { const p = fmQty(n); return fmNm(p.name, desc, p.qt || (p.q > 1 ? '×' + p.q : '')); };
 /* histórico partilhado das compras: um item por nome; descrição = {"n":vezes,"a":"última vez adicionado","b":"última vez comprado"} (UTC, ao minuto) */
@@ -244,12 +271,13 @@ class CasaFamilyCard extends HTMLElement {
       if (sh.history && !this._hbusy) { try { const r = await get(sh.history); this._histApply((r && r.items) || []); } catch (e) { console.debug('casa-family-card: histórico não lido', e); } }
     }
     if (!bad) this._store();
+    this._imgLoad();
     this._render(); this._shopSync(); this._taskSync();
   }
   _lvState() { return this._inWindow() ? fmLeave.state(this._c.leave, this._c.window_start) : null; }
   _lvTick() { if (!this.isConnected) return false; if (this._h && fmLeave.sync(this.shadowRoot, this._lvState())) this._render(); }
   connectedCallback() { if (this._c && this._c.leave && this._h) { fmLeave.arm(this, () => this._lvTick()); this._lvTick(); } }
-  disconnectedCallback() { fmLeave.stop(this); clearInterval(this._timer); this._timer = null; clearTimeout(this._again); clearTimeout(this._cpT); this._closeTask(false); }
+  disconnectedCallback() { fmLeave.stop(this); clearInterval(this._timer); this._timer = null; clearTimeout(this._again); clearTimeout(this._cpT); clearTimeout(this._imT); this._closeTask(false); }
 
   /* ---- folhas "Nova tarefa" / "Lista de compras": vivem em document.body (camada de topo quando o browser suporta popover), presas ao topo para o teclado não tapar os campos ---- */
   _quick() {
@@ -270,7 +298,7 @@ class CasaFamilyCard extends HTMLElement {
     this._f = f; this._ov = ov; this._sr = sr;
     sr.addEventListener('keydown', (e) => {
       if (e.key === 'Tab') {
-        const sh = sr.querySelector('.sheet'), fo = [...sh.querySelectorAll('button,input,textarea')].filter((x) => !x.disabled && x.getClientRects().length), act = sr.activeElement;
+        const sh = sr.querySelector('.sheet'), fo = [...sh.querySelectorAll('button,input,textarea')].filter((x) => !x.disabled && !x.closest('[inert]') && x.getClientRects().length), act = sr.activeElement;
         if (!fo.length) e.preventDefault();
         else if (e.shiftKey && (act === fo[0] || act === sh || !act)) { e.preventDefault(); fo[fo.length - 1].focus(); }
         else if (!e.shiftKey && (act === fo[fo.length - 1] || !act)) { e.preventDefault(); fo[0].focus(); }
@@ -278,7 +306,7 @@ class CasaFamilyCard extends HTMLElement {
       if (e.key !== 'Escape') e.stopPropagation();
     });
     sr.addEventListener('focusin', () => this._vv());
-    this._onKey = (e) => { if (e.key === 'Escape' && this._ov) { e.stopPropagation(); e.preventDefault(); const f = this._f; if (f && f.darm) { f.darm = false; f.shop ? this._shopSync() : this._taskSync(); } else if (f && f.edit) { f.shop ? this._shopEdit(null) : this._taskEdit(null); } else this._closeTask(); } };
+    this._onKey = (e) => { if (e.key === 'Escape' && this._ov) { e.stopPropagation(); e.preventDefault(); const f = this._f; if (f && f.iv) f.iv(); else if (f && f.darm) { f.darm = false; f.shop ? this._shopSync() : this._taskSync(); } else if (f && f.edit) { f.shop ? this._shopEdit(null) : this._taskEdit(null); } else this._closeTask(); } };
     sr.addEventListener('focusout', (e) => { const f = this._f; if (f && f.darm && e.target && e.target.dataset && e.target.dataset.x === 'del') { f.darm = false; f.shop ? this._shopSync() : this._taskSync(); } });
     this._onVV = () => this._vv();
     document.body.appendChild(ov);
@@ -397,6 +425,68 @@ class CasaFamilyCard extends HTMLElement {
   }
   _recHit(title, d) { const k = fmNorm(title); return this._recs(d).find((r) => r.k === k) || null; }
   _recNote(d) { return 'Já é criada automaticamente ' + FM_WDP[fmDate(d).getDay()].toLowerCase(); }
+  /* ---- imagens das compras (shopping.images) ---- */
+  _im(name, ph) { return this._c.shopping && this._c.shopping.images ? fmImg.html(fmQty(name).name, ph) : ''; }
+  /* lê o índice; se um item por comprar ainda não tem imagem (acabou de ser acrescentado), volta a ver enquanto o Home Assistant a desenha */
+  _imgLoad(n) {
+    const s = this._c.shopping; if (!s || !s.images) return;
+    fmImg.load(n > 0).then((ch) => {
+      if (ch) { this._render(); if (this._f && this._f.mode) this._f.lh = ''; if (this._f) this._f.sh = ''; this._shopSync(); }
+      clearTimeout(this._imT); const k = (n || 0) + 1;
+      if (k <= 5 && this.isConnected && (this._shop || []).some((x) => !x.done && !fmImg.url(fmQty(x.name).name))) this._imT = setTimeout(() => this._imgLoad(k), 12000);
+    });
+  }
+  /* imagem em grande, por cima da folha aberta: ver, trocar por foto, pedir um desenho novo (dois toques) */
+  _imgOpen(name) {
+    const sr = this._sr, f = this._f; if (!sr || !f || f.iv) return;
+    const nm = fmQty(name).name, sheet = sr.querySelector('.sheet'), el = document.createElement('div'), back = sr.activeElement;
+    el.className = 'iv'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Imagem de ' + nm);
+    el.innerHTML = `<div class="pic"></div><h3>${escF(nm)}</h3><div class="im" role="status"></div><div class="bs"><label class="btn">Tirar foto<input type="file" accept="image/*" capture="environment" aria-label="Tirar foto"></label><label class="btn">Escolher foto<input type="file" accept="image/*" aria-label="Escolher foto"></label><button type="button" class="btn" data-x="ivd">Novo desenho</button><button type="button" class="btn pri" data-x="ivx">Fechar</button></div>`;
+    const others = [...sheet.children]; others.forEach((x) => { x.inert = true; }); sheet.appendChild(el);
+    const pic = () => { el.querySelector('.pic').innerHTML = fmImg.html(nm); }, msg = (t, bad) => { const m = el.querySelector('.im'); m.textContent = t; m.classList.toggle('bad', !!bad); }, nb = el.querySelector('[data-x="ivd"]');
+    let arm = 0; const disarm = () => { clearTimeout(arm); arm = 0; nb.textContent = 'Novo desenho'; nb.classList.remove('pri'); };
+    f.iv = () => { clearTimeout(arm); f.iv = null; el.remove(); others.forEach((x) => { x.inert = false; }); if (this._sr === sr) { const b = back && back.isConnected ? back : sheet; b.focus({ preventScroll: true }); } };
+    const send = (data, txt) => {
+      el.classList.add('busy'); msg(txt);
+      Promise.resolve().then(() => this._h.callService('script', 'compras_imagem_trocar', Object.assign({ nome: nm }, data))).then(() => fmImg.load(true)).then(() => { msg('Imagem guardada'); pic(); this._render(); f.lh = ''; f.sh = ''; this._shopSync(); },
+        (err) => msg('Não foi possível guardar: ' + ((err && err.message) || String(err || 'erro')), true)).then(() => el.classList.remove('busy'));
+    };
+    el.addEventListener('click', (e) => {
+      e.stopPropagation(); const b = e.target.closest && e.target.closest('[data-x]'); if (!b) return;
+      if (b.dataset.x === 'ivx') { if (f.iv) f.iv(); return; }
+      if (el.classList.contains('busy')) return;
+      if (!arm) { nb.textContent = 'Toque outra vez para substituir'; nb.classList.add('pri'); arm = setTimeout(disarm, 5000); return; }
+      disarm(); send({ acao: 'desenho' }, 'A desenhar… pode demorar uns segundos');
+    });
+    el.querySelectorAll('input').forEach((i) => i.addEventListener('change', async () => {
+      const file = i.files && i.files[0]; if (!file) return; i.value = ''; disarm(); msg('A preparar a foto…');
+      let dados = ''; try { dados = await this._imgShrink(file); } catch (e) { console.debug('casa-family-card: foto não lida', e); }
+      if (dados) send({ acao: 'foto', dados }, 'A guardar…'); else msg('Não foi possível ler essa foto', true);
+    }));
+    pic(); if (!fmImg.url(nm)) msg('Ainda sem imagem'); el.querySelector('[data-x="ivx"]').focus({ preventScroll: true });
+  }
+  /* foto → quadrado de 512 px centrado, em JPEG, com menos de 90 000 caracteres em base64 */
+  async _imgShrink(file) {
+    const u = URL.createObjectURL(file);
+    try {
+      const im = new Image(); im.src = u; await im.decode();
+      const w = im.naturalWidth, h = im.naturalHeight, m = Math.min(w, h), c = document.createElement('canvas'); c.width = c.height = 512;
+      const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 512); g.drawImage(im, (w - m) / 2, (h - m) / 2, m, m, 0, 0, 512, 512);
+      for (let q = 0.85; q > 0.2; q -= 0.13) { const d = c.toDataURL('image/jpeg', q).split(',')[1] || ''; if (d.length > 100 && d.length <= 90000) return d; }
+      return '';
+    } finally { URL.revokeObjectURL(u); }
+  }
+  /* manter premido (550 ms) uma linha ou sugestão = ver a imagem em grande; o toque que se segue não conta */
+  _imgPress(sr, pick) {
+    if (!(this._c.shopping && this._c.shopping.images)) return;
+    let t = 0, xy = null, held = false;
+    const at = (e) => (e.composedPath ? e.composedPath() : [e.target]).find((x) => x && x.dataset && x.dataset.x), off = () => clearTimeout(t);
+    sr.addEventListener('pointerdown', (e) => { off(); held = false; const el = at(e), n = el && e.button <= 0 && this._f && !this._f.iv ? pick(el) : ''; if (!n) return; xy = [e.clientX, e.clientY]; t = setTimeout(() => { held = true; this._imgOpen(n); }, 550); });
+    sr.addEventListener('pointermove', (e) => { if (xy && Math.abs(e.clientX - xy[0]) + Math.abs(e.clientY - xy[1]) > 12) off(); });
+    ['pointerup', 'pointercancel'].forEach((n) => sr.addEventListener(n, () => { off(); if (held) setTimeout(() => { held = false; }, 80); }));
+    sr.addEventListener('click', (e) => { if (held) { held = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+    sr.addEventListener('contextmenu', (e) => { const el = at(e), n = el && this._f && !this._f.iv ? pick(el) : ''; if (n || held) { e.preventDefault(); if (e.pointerType === 'mouse' && n) this._imgOpen(n); } });
+  }
   /* ---- compras: bloco no cartão + folha "Lista de compras" ---- */
   _shopItems() { const p = this._pend || {}; return (this._shop || []).map((x) => (x.uid in p ? Object.assign({}, x, { done: p[x.uid], pend: true }) : x)); }
   _shopToggle(uid) {
@@ -409,7 +499,7 @@ class CasaFamilyCard extends HTMLElement {
   _openShop(trig, add, ed, sel) {
     const s = this._c.shopping; if (!s || !s.entity) return;
     const sr = this._sheet('Lista de compras', '', `<div class="bd"><div class="col"><div class="fld"><label class="lb" for="sh-t">Item</label><div class="tr"><input id="sh-t" type="text" maxlength="120" autocomplete="off" enterkeyhint="send"><button type="button" class="btn pri" data-x="add" disabled>Adicionar</button></div></div>
-      <div class="fld"><span class="lb">Quantidade</span><div class="qs" role="group" aria-label="Quantidade"><button type="button" data-x="qm" aria-label="Menos um">−</button><input id="sh-q" class="qv" type="text" inputmode="text" maxlength="20" autocomplete="off" enterkeyhint="send" value="1" aria-label="Quantidade"><button type="button" data-x="qp" aria-label="Mais um">+</button></div></div>
+      <div class="fld"><span class="lb">Quantidade</span><div class="qr"><div class="qs" role="group" aria-label="Quantidade"><button type="button" data-x="qm" aria-label="Menos um">−</button><input id="sh-q" class="qv" type="text" inputmode="text" maxlength="20" autocomplete="off" enterkeyhint="send" value="1" aria-label="Quantidade"><button type="button" data-x="qp" aria-label="Mais um">+</button></div><button type="button" class="ib" data-x="img" hidden></button></div></div>
       <div class="err" role="alert"></div>
       <div class="sh"><span class="st">Sugestões</span><i class="ln"></i><span class="hn">toque adiciona</span></div>
       <div class="seg" role="group" aria-label="Sugestões"><button type="button" data-x="tab" data-k="freq">Frequentes</button><button type="button" data-x="tab" data-k="rec">Recentes</button></div>
@@ -418,11 +508,13 @@ class CasaFamilyCard extends HTMLElement {
     { shop: true, sel: sel || '[data-shop="' + trig + '"]', wide: true, tab: 'freq', undo: null, edit: null, saving: false, err: '', grp: false, arm: false, clearing: false, all: trig === 'more', qty: '1', ok: '' });
     if (!sr) return;
     this._shopErr = '';
+    this._imgPress(sr, (el) => { const f = this._f; if (el.dataset.x === 'tog') { const it = (this._srows || [])[el.dataset.i]; return it ? it.name : ''; } if (el.dataset.x === 'sug') { const s2 = (f.cur || []).find((y) => y.k === el.dataset.k); return s2 ? s2.title : ''; } return ''; });
     sr.addEventListener('click', (e) => {
       const el = (e.composedPath ? e.composedPath() : [e.target]).find((x) => x && x.dataset && x.dataset.x); if (!el || el.disabled) return;
       const x = el.dataset.x, f = this._f;
       if (f.darm && x !== 'del') f.darm = false;
       if (x === 'close') { if (!(this._lpHold && el.classList.contains('scrim'))) this._closeTask(); }
+      else if (x === 'img') { if (f.edit) this._imgOpen(f.edit.name); }
       else if (x === 'add') this._shopAdd();
       else if (x === 'sug') { const s2 = (f.cur || []).find((y) => y.k === el.dataset.k); if (s2) this._shopAdd(s2.title); }
       else if (x === 'tab') { f.tab = el.dataset.k; this._shopSync(); }
@@ -452,7 +544,7 @@ class CasaFamilyCard extends HTMLElement {
     const shown = open;
     const act = sr.activeElement, ax = act && act.dataset ? act.dataset.x : '', fu = ax === 'tog' || ax === 'edit' ? (this._srows || [])[act.dataset.i] : null, keep = ax === 'grp' || ax === 'clear' || ax === 'all';
     this._srows = shown.concat(done);
-    const row = (it, i) => this._rowH(i, fmRow(it.name, it.desc), it.name, it.done, f.edit && f.edit.uid === it.uid);
+    const row = (it, i) => this._rowH(i, this._im(it.name) + fmRow(it.name, it.desc), it.name, it.done, f.edit && f.edit.uid === it.uid);
     this._cap(this._c.shopping.name || 'Compras'); sr.querySelector('.pt').textContent = 'Por comprar' + (open.length ? ' · ' + open.length : '');
     sr.querySelector('.ls').innerHTML = (open.length ? shown.map(row).join('') : `<div class="none">${done.length ? 'Tudo comprado' : 'Nada para comprar'}</div>`)
       + (done.length ? `<button type="button" class="cb" data-x="grp" aria-expanded="${f.grp}">Comprados (${done.length})<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></button>`
@@ -462,11 +554,12 @@ class CasaFamilyCard extends HTMLElement {
     this._msg(f.err || this._shopErr || '', f.ok, f.undo ? '<button type="button" class="cb" data-x="undo">Anular</button>' : '');
     /* sugestões: enquanto se escreve, filtram pelo texto (sem acentos); itens já por comprar aparecem esbatidos com visto */
     const q = f.edit ? '' : fmNorm(fmQty(ti.value).name), sg = this._shopSugg(f.tab, q), onl = {}, sgl = sr.querySelector('.sgl'); open.forEach((x) => { onl[fmNorm(fmQty(x.name).name)] = 1; }); f.cur = sg;
-    const sh = sg.length ? sg.map((x) => `<button type="button" class="sc${onl[x.k] ? ' inl' : ''}" data-x="sug" data-k="${escF(x.k)}" title="${escF(x.title)}${onl[x.k] ? ' — já na lista; toque soma 1' : ''}"${onl[x.k] ? ` aria-label="${escF(x.title)}, já na lista: mais um"` : ''}>${onl[x.k] ? CHECK : FM_PLUS}<span>${escF(x.title)}</span></button>`).join('') : `<div class="none">${q ? 'Sem sugestões para «' + escF(ti.value.trim()) + '»' : 'Ainda sem histórico de compras'}</div>`;
+    const sh = sg.length ? sg.map((x) => `<button type="button" class="sc${onl[x.k] ? ' inl' : ''}" data-x="sug" data-k="${escF(x.k)}" title="${escF(x.title)}${onl[x.k] ? ' — já na lista; toque soma 1' : ''}"${onl[x.k] ? ` aria-label="${escF(x.title)}, já na lista: mais um"` : ''}>${onl[x.k] ? CHECK : FM_PLUS}${this._im(x.title, false)}<span>${escF(x.title)}</span></button>`).join('') : `<div class="none">${q ? 'Sem sugestões para «' + escF(ti.value.trim()) + '»' : 'Ainda sem histórico de compras'}</div>`;
     if (sh !== f.sh) { f.sh = sh; sgl.innerHTML = sh; if (ax === 'sug') { const b = [...sgl.querySelectorAll('.sc')].find((y) => y.dataset.k === act.dataset.k); (b || sr.querySelector('.sheet')).focus({ preventScroll: true }); } }
     sgl.querySelectorAll('button').forEach((b) => { b.disabled = f.saving || !!f.edit; });
     sr.querySelectorAll('[data-x="tab"]').forEach((b) => { const on = b.dataset.k === f.tab; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.disabled = !!f.edit; });
     const qm = /^(\d{1,3})(\D.*)?$/.exec(String(f.qty).trim() || '1'); sr.querySelector('[data-x="qm"]').disabled = !qm || Number(qm[1]) <= 1; sr.querySelector('[data-x="qp"]').disabled = !qm || Number(qm[1]) >= 999;
+    const ib = sr.querySelector('[data-x="img"]'), ih = f.edit && this._c.shopping.images ? this._im(f.edit.name) + '<span>Imagem</span>' : ''; if (ib && ib._h !== ih) { ib._h = ih; ib.innerHTML = ih; ib.hidden = !ih; }
     const b = sr.querySelector('[data-x="add"]'); b.disabled = f.saving || !ti.value.trim(); b.textContent = f.saving ? (f.edit ? 'A guardar…' : 'A adicionar…') : f.edit ? 'Guardar' : 'Adicionar';
   }
   /* ---- modo de compras: a lista completa em linhas grandes; toque = comprado (o mesmo _shopToggle do cartão). Uma linha tocada fica onde está
@@ -477,6 +570,7 @@ class CasaFamilyCard extends HTMLElement {
       { mode: true, sel: '[data-shop="more"]', place: {}, hot: false, down: false, dirty: false, col: false, arm: false, clearing: false, err: '' });
     if (!sr) return;
     const f = this._f; this._shopErr = '';
+    this._imgPress(sr, (el) => { const it = el.dataset.x === 'mt' ? this._shopItems().find((x) => String(x.uid) === el.dataset.u) : null; return it ? it.name : ''; });
     sr.addEventListener('click', (e) => {
       const el = (e.composedPath ? e.composedPath() : [e.target]).find((x) => x && x.dataset && x.dataset.x); if (!el || el.disabled || this._f !== f) return;
       const x = el.dataset.x;
@@ -522,7 +616,7 @@ class CasaFamilyCard extends HTMLElement {
     all.forEach((x) => { seen[x.uid] = 1; if (!f.hot || !(x.uid in pl)) pl[x.uid] = x.done ? 'c' : 'o'; });
     Object.keys(pl).forEach((k) => { if (!seen[k]) delete pl[k]; });
     const open = all.filter((x) => pl[x.uid] === 'o'), cart = all.filter((x) => pl[x.uid] === 'c'), n = all.filter((x) => !x.done).length, nd = all.length - n;
-    const row = (it) => `<button type="button" class="it mi${it.done ? ' done' : ''}" data-x="mt" data-u="${escF(it.uid)}" aria-pressed="${it.done}"><span class="box">${it.done ? CHECK : ''}</span>${fmRow(it.name, it.desc)}</button>`;
+    const row = (it) => `<button type="button" class="it mi${it.done ? ' done' : ''}" data-x="mt" data-u="${escF(it.uid)}" aria-pressed="${it.done}"><span class="box">${it.done ? CHECK : ''}</span>${this._im(it.name)}${fmRow(it.name, it.desc)}</button>`;
     const html = (open.length ? open.map(row).join('') : this._shop ? (all.length ? `<div class="me"><i>${CHECK}</i><span>Tudo comprado</span></div>` : '<div class="me no"><span>Nada para comprar</span></div>') : '<div class="me no"><span>A carregar…</span></div>')
       + (cart.length ? `<button type="button" class="cb mg" data-x="mg" aria-expanded="${!f.col}">No carrinho (${cart.length})${FM_CHEV}</button>` + (f.col ? '' : cart.map(row).join('')) : '');
     sr.querySelector('.cap').textContent = n + ' por comprar';
@@ -880,7 +974,7 @@ class CasaFamilyCard extends HTMLElement {
       const all = this._shopItems(), n = all.filter((x) => !x.done).length, max = Math.max(1, Number(shc.max) || 5);
       this._crow = all.filter((x) => !x.done || x.pend).slice(0, max);
       shop = `<div class="sh${shc.heading ? ' big' : ''}" style="order:1"><span class="st" aria-label="${escF(shc.name || 'Compras')}${n ? ', ' + n + ' por comprar' : ''}">${shc.icon ? `<ha-icon icon="${escF(shc.icon)}"></ha-icon>` : ''}${escF(shc.name || 'Compras')}</span><i class="ln"></i></div>
-      <div class="list" style="order:1">${this._crow.length ? this._crow.map((it, i) => `<button class="it${it.done ? ' done' : ''}" data-sh="${i}" aria-pressed="${it.done}"${it.done ? '' : ' title="Manter premido para editar" aria-keyshortcuts="E"'}><span class="box">${it.done ? CHECK : ''}</span>${fmRow(it.name, it.desc)}</button>`).join('') : `<div class="none">${this._shop ? 'Nada para comprar' : 'A carregar…'}</div>`}</div>
+      <div class="list" style="order:1">${this._crow.length ? this._crow.map((it, i) => `<button class="it${it.done ? ' done' : ''}" data-sh="${i}" aria-pressed="${it.done}"${it.done ? '' : ' title="Manter premido para editar" aria-keyshortcuts="E"'}><span class="box">${it.done ? CHECK : ''}</span>${this._im(it.name)}${fmRow(it.name, it.desc)}</button>`).join('') : `<div class="none">${this._shop ? 'Nada para comprar' : 'A carregar…'}</div>`}</div>
       <div class="acts" style="order:1"><button class="cb" data-shop="add" aria-haspopup="dialog">${FM_PLUS}<span>${escF(shc.add_label || 'Adicionar item')}</span></button>${n > 0 ? `<button class="cb nb" data-shop="more" aria-haspopup="dialog"><span>${n > max ? 'Ver mais (' + (n - max) + ')' : 'Ver lista'}</span></button>` : ''}</div>`;
     }
     this.shadowRoot.innerHTML = `<style>
@@ -906,6 +1000,7 @@ class CasaFamilyCard extends HTMLElement {
       .lbl{font-size:13px;color:var(--secondary-text-color);margin:0 0 -6px 4px}
       .list{display:flex;flex-direction:column;gap:6px}
       .it{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 12px;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;border-radius:12px;background:var(--secondary-background-color);font-size:15px;font-weight:500}
+      .th{flex:none;display:block;width:36px;height:36px;margin:0 -2px;border-radius:9px;object-fit:cover;background:#f4efe6}.th.ph{display:grid;place-items:center;background:var(--card-background-color);color:var(--secondary-text-color);font-size:15px;font-weight:600;text-transform:uppercase}
       .box{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--todo);box-sizing:border-box;display:grid;place-items:center}
       .it.done .box{border:0;background:var(--ok);color:var(--ink)}.it.done .box svg{width:16px;height:16px}
       .it.done>:not(.box){opacity:.35}.it.done .at{color:inherit}
