@@ -1,4 +1,4 @@
-/* casa-security-card v0.5.1 — «N de M OK» nas baterias é um botão que mostra também as baterias que estão bem; faixa de estado em pills (casa-pills) em vez da frase de resumo; segurança: alarme, presença, câmaras, baterias, portas/janelas e movimento (só leitura, exceto alarme) */
+/* casa-security-card v0.5.2 — «N de M OK» nas baterias é um botão que mostra também as baterias que estão bem; faixa de estado em pills (casa-pills) em vez da frase de resumo; segurança: alarme, presença, câmaras, baterias, portas/janelas e movimento (só leitura, exceto alarme) */
 const escS = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const minsS = (iso) => { const t = iso ? new Date(iso).getTime() : NaN; return isNaN(t) ? null : Math.max(0, Math.floor((Date.now() - t) / 60000)); };
 const agoS = (iso, pre) => { const m = minsS(iso); if (m == null) return ''; const p = pre ? 'há ' : ''; return m < 1 ? 'agora' : m < 60 ? `${p}${m} min` : m < 1440 ? `${p}${Math.floor(m / 60)} h` : `${p}${Math.floor(m / 1440)} d`; };
@@ -108,7 +108,7 @@ class CasaSecurityCard extends HTMLElement {
     const armed = aState.startsWith('armed'), trig = aState === 'triggered' || aState === 'pending';
     const aLabel = aGone ? 'Sem ligação' : (ALARM_PT[aState] || h.formatEntityState(A));
 
-    const pres = c.presence.map((p) => { const s = h.states[p.entity]; return { name: p.name, icon: p.icon, home: !!s && s.state === 'home', label: gone(s) ? 'Sem ligação' : s.state === 'home' ? 'Em casa' : s.state === 'not_home' ? 'Fora' : h.formatEntityState(s) }; });
+    const pres = c.presence.map((p) => { const s = h.states[p.entity]; return { name: p.name, icon: p.icon, color: p.color, home: !!s && s.state === 'home', label: gone(s) ? 'Sem ligação' : s.state === 'home' ? 'Em casa' : s.state === 'not_home' ? 'Fora' : h.formatEntityState(s) }; });
     const homeN = pres.filter((p) => p.home).length;
 
     const ops = c.openings.map((o) => { const s = h.states[o.entity]; return { name: o.name, dead: gone(s), open: !!s && s.state === 'on', when: s && s.last_changed }; });
@@ -210,7 +210,7 @@ class CasaSecurityCard extends HTMLElement {
             <div class="emb" data-emb="alarm"></div>
           </section>` : ''}
           ${pres.length ? `<section class="panel" aria-label="Quem está em casa"><div class="hd"><h3>Em casa</h3><span class="cap">${homeN} de ${pres.length}</span></div>
-            <div class="people">${pres.map((p) => `<div class="person${p.home ? '' : ' away'}"><span class="ic">${p.icon ? icS(p.icon, 20) : escS(p.name.charAt(0))}</span><span class="nm">${escS(p.name)}</span><span class="st">${escS(p.label)}</span></div>`).join('')}</div>
+            <div class="people">${pres.map((p) => `<div class="person${p.home ? '' : ' away'}"><span class="ic"${p.color ? ` style="background:${escS(p.color)};color:#181926"` : ''}>${p.icon ? icS(p.icon, 20) : escS(p.name.charAt(0))}</span><span class="nm">${escS(p.name)}</span><span class="st">${escS(p.label)}</span></div>`).join('')}</div>
           </section>` : ''}
           ${(motH = mot.length ? `<section class="panel" aria-label="Movimento"><div class="hd"><h3>Movimento</h3><span class="cap">${motN ? motN + ' com movimento' : 'Sem movimento agora'}${motDead ? ' · ' + motDead + ' sem sinal' : ''}</span></div>
             <div class="pills">${motShow.map((m) => `<span class="pill${m.on ? ' act' : ''}${m.dead ? ' dead' : ''}"><i></i>${escS(m.name)}${m.on ? '' : `<span class="sub">${m.dead ? 'sem sinal' : (m.age < 1 ? 'há instantes' : escS(agoS(m.when, true)))}</span>`}</span>`).join('')}${mot.length > motBase.length ? `<button class="pill" data-mot="1" aria-expanded="${!!this._showMot}">${this._showMot ? 'Mostrar menos' : 'Mostrar todos (' + mot.length + ')'}</button>` : ''}</div>
