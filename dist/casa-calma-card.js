@@ -1,4 +1,4 @@
-/* casa-calma-card v0.3.0 — «Pausa para respirar»: um botão por pessoa; ao tocar começa a contagem e abre um ecrã inteiro com uma bola que enche e esvazia
+/* casa-calma-card v0.3.1 — «Pausa para respirar»: um botão por pessoa; ao tocar começa a contagem e abre um ecrã inteiro com uma bola que enche e esvazia
    (cheirar a flor 4 s, soprar a vela 6 s), um anel que se vai gastando e o tempo que falta. No fim pergunta como se sente (estou melhor / mais um bocadinho).
    Configuração: kids = [{ name, color, timer: 'timer.*', count: 'sensor.*' (opcional: n.º de pausas, mostrado em pequeno),
    reads: false (ainda não lê: só imagens, e velas que se apagam a cada sopro em vez do relógio) }]; title (opcional); count_label ('em 7 dias').
@@ -131,7 +131,7 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch
 .av svg{position:absolute;inset:0;transform:rotate(-90deg)}
 .av circle{fill:none;stroke:var(--k);stroke-width:4;stroke-dasharray:182.2;stroke-linecap:round;opacity:0;transition:stroke-dashoffset .25s linear}
 .b.on .av circle{opacity:1}
-.av b{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--k);color:#181926;font-size:24px;font-weight:800}
+.av b{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--k);color:#181926;font-size:24px;font-weight:800}
 .tx{min-width:0;display:flex;flex-direction:column;line-height:1.25}
 .tx b{font-size:18px;font-weight:700}
 .tx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -174,9 +174,9 @@ h2{margin:0;font-size:clamp(24px,4.6vh,42px);font-weight:800}
 .as button.alt{background:rgba(255,255,255,.12);color:#f4f4f8}
 .as i{font-style:normal;font-size:46px;line-height:1}
 .x{position:absolute;top:max(16px,env(safe-area-inset-top));right:16px;width:52px;height:52px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#f4f4f8}
-.ot{position:absolute;left:16px;top:max(16px,env(safe-area-inset-top));display:flex;gap:8px}
-.ot button{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 18px 0 8px;border:0;border-radius:999px;background:rgba(255,255,255,.1);color:#f4f4f8;font-size:15px;font-weight:700}
-.ot b{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--k);color:#181926;font-size:18px}
+.ot{position:absolute;left:16px;right:84px;top:max(16px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}
+.ot button{flex:none;pointer-events:auto;white-space:nowrap;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 18px 0 8px;border:0;border-radius:999px;background:rgba(255,255,255,.1);color:#f4f4f8;font-size:15px;font-weight:700}
+.ot b{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--k);color:#181926;font-size:18px}
 @media (max-width:600px) and (orientation:portrait){.ps:has(.p + .p){flex-direction:column}.ps:has(.p + .p) .ring{--sz:min(27vh,70vw)}.ps:has(.p + .p) .p{gap:8px;padding:12px}.ps:has(.p + .p) .n{font-size:32px}.ps:has(.p + .p) h2{font-size:20px}.ps:has(.p + .p) .face{font-size:64px}.ps:has(.p + .p) .as button{min-height:84px;min-width:140px;font-size:15px;padding:8px}.ps:has(.p + .p) .as i{font-size:28px}.ps:has(.p + .p) .pic .as i{font-size:52px}.ps:has(.p + .p) .cs i{font-size:22px}}
 .ps.many{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr}
 .ps.many .p{gap:6px;padding:8px}
@@ -190,7 +190,7 @@ h2{margin:0;font-size:clamp(24px,4.6vh,42px);font-weight:800}
 .ps.many .p .as{gap:8px;margin-top:2px}
 .ps.many .p .as button{min-width:0;min-height:64px;padding:8px 12px;font-size:12px;border-radius:16px}
 .ps.many .p .as i{font-size:30px}
-@media (max-width:600px){.ot button{padding:0 8px}.ot span{display:none}}
+@media (max-width:760px){.ot button{padding:0 8px}.ot span{display:none}}
 @media (prefers-reduced-motion:reduce){.ball{animation-timing-function:steps(10)}}
 `;
 if (!customElements.get('casa-calma-card')) customElements.define('casa-calma-card', CasaCalmaCard);
