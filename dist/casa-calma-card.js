@@ -40,7 +40,7 @@ class CasaCalmaCard extends HTMLElement {
   _left(i) { const s = this._k[i]; return s && s.end ? Math.max(0, (s.end - Date.now()) / 1000) : 0; }
   _build() {
     const c = this._c;
-    this.shadowRoot.innerHTML = `<style>${CSS}</style>${c.title ? `<div class="h"><ha-icon icon="mdi:weather-windy"></ha-icon>${esc(c.title)}</div>` : ''}<div class="g">${c.kids.map((k, i) => `<button class="b" type="button" data-i="${i}" style="--k:${esc(k.color || '#8aadf4')}"><span class="av"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"></circle></svg><b>${esc(String(k.name || '?').charAt(0))}</b></span><span class="tx"><b>${esc(k.name)}</b><span class="s"></span><span class="c"></span></span><i class="e" aria-hidden="true">🌬️</i></button>`).join('')}</div><dialog aria-label="Pausa para respirar"></dialog>`;
+    this.shadowRoot.innerHTML = `<style>${CSS}</style>${c.title ? `<div class="h"><ha-icon icon="mdi:weather-windy"></ha-icon>${esc(c.title)}</div>` : ''}<div class="g">${c.kids.map((k, i) => `<button class="b" type="button" data-i="${i}" style="--k:${esc(k.color || '#8aadf4')}"><span class="av"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"></circle></svg><b>${esc(String(k.name || '?').charAt(0))}</b><i class="e" aria-hidden="true">🌬️</i></span><span class="tx"><b>${esc(k.name)}</b><span class="s"></span><span class="c"></span></span></button>`).join('')}</div><dialog aria-label="Pausa para respirar"></dialog>`;
     this.shadowRoot.querySelectorAll('.b').forEach((b) => b.addEventListener('click', () => this._press(Number(b.dataset.i))));
     const d = this._d = this.shadowRoot.querySelector('dialog');
     d.addEventListener('cancel', (e) => { e.preventDefault(); this._closeAll(); });
@@ -77,7 +77,7 @@ class CasaCalmaCard extends HTMLElement {
       const k = c.kids[i], st = this._k[i], el = st.total - this._left(i), nm = esc(k.name), pic = k.reads === false, cd = Math.max(1, Math.round(st.total / CYCLE));
       return `<section class="p${pic ? ' pic' : ''}" data-i="${i}" style="--k:${esc(k.color || '#8aadf4')}">${st.finished
         ? `<div class="face">🌟</div><h2>Boa, ${nm}!</h2>${pic ? '' : '<p class="q">Como te sentes agora?</p>'}<div class="as"><button type="button" data-a="ok" aria-label="Estou melhor"><i>😊</i>${pic ? '' : 'Estou melhor'}</button><button type="button" data-a="more" class="alt" aria-label="Mais um bocadinho"><i>😟</i>${pic ? '' : 'Mais um bocadinho'}</button></div>`
-        : `<h2>${nm}</h2><div class="ring"><svg viewBox="0 0 300 300" aria-hidden="true"><circle class="t" cx="150" cy="150" r="${R}"></circle><circle class="f" cx="150" cy="150" r="${R}" stroke-dasharray="${LEN}"></circle></svg><div class="ball" style="animation-delay:-${(el % CYCLE).toFixed(2)}s"></div><div class="w" aria-live="off"><i></i><span></span></div></div>${pic ? `<div class="cs">${'<i>🕯️</i>'.repeat(cd)}</div>` : '<div class="n"></div>'}<button type="button" class="hold" data-a="hold"><span>Manter para parar</span></button>`}</section>`;
+        : `<h2>${nm}</h2><div class="ring"><svg viewBox="0 0 300 300" aria-hidden="true"><circle class="t" cx="150" cy="150" r="${R}"></circle><circle class="f" cx="150" cy="150" r="${R}" stroke-dasharray="${LEN}"></circle></svg><div class="ball" style="animation-delay:-${(el % CYCLE).toFixed(2)}s"></div><div class="w" aria-live="off"><i></i><span></span></div></div>${pic ? `<div class="cs" style="grid-template-columns:repeat(${Math.min(cd, 6)},auto)">${'<i>🕯️</i>'.repeat(cd)}</div>` : '<div class="n"></div>'}<button type="button" class="hold" data-a="hold"><span>Manter para parar</span></button>`}</section>`;
     }).join('')}</div><button type="button" class="x" data-a="x" aria-label="Fechar"><ha-icon icon="mdi:close"></ha-icon></button>${others.length ? `<div class="ot">${others.map((i) => `<button type="button" data-a="add" data-i="${i}" style="--k:${esc(c.kids[i].color || '#8aadf4')}"><b>${esc(String(c.kids[i].name).charAt(0))}</b>${esc(c.kids[i].name)} também</button>`).join('')}</div>` : ''}`;
     this._tick();
   }
@@ -134,8 +134,10 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch
 .av b{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--k);color:#181926;font-size:24px;font-weight:800}
 .tx{min-width:0;display:flex;flex-direction:column;line-height:1.25}
 .tx b{font-size:18px;font-weight:700}
+.tx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c{white-space:nowrap}
 .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;font-weight:600;color:var(--secondary-text-color);font-variant-numeric:tabular-nums}
-.e{margin-left:auto;font-style:normal;font-size:30px;line-height:1}
+.e{position:absolute;right:-6px;bottom:-4px;font-style:normal;font-size:28px;line-height:1}
 .c{font-size:12px;font-weight:600;color:var(--secondary-text-color);opacity:.8}
 .c:empty{display:none}
 .b.on .s{font-size:20px;font-weight:800;color:var(--primary-text-color)}
@@ -156,7 +158,7 @@ h2{margin:0;font-size:clamp(24px,4.6vh,42px);font-weight:800}
 .w i{display:block;font-style:normal;font-size:24cqw;line-height:1.15}
 .pic .w i{font-size:36cqw}
 .pic .w span{display:none}
-.cs{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px;max-width:min(92%,640px)}
+.cs{display:grid;gap:4px clamp(10px,2vw,22px);justify-items:center}
 .cs i{font-style:normal;font-size:clamp(26px,5.4vh,46px);line-height:1.1;transition:opacity .8s,filter .8s,transform .8s}
 .cs i.out{opacity:.18;filter:grayscale(1);transform:scale(.8)}
 .pic .as i{font-size:84px}
