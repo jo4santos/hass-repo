@@ -1,4 +1,4 @@
-/* casa-calma-card v0.2.0 — «Pausa para respirar»: um botão por criança; ao tocar começa a contagem e abre um ecrã inteiro com uma bola que enche e esvazia
+/* casa-calma-card v0.3.0 — «Pausa para respirar»: um botão por pessoa; ao tocar começa a contagem e abre um ecrã inteiro com uma bola que enche e esvazia
    (cheirar a flor 4 s, soprar a vela 6 s), um anel que se vai gastando e o tempo que falta. No fim pergunta como se sente (estou melhor / mais um bocadinho).
    Configuração: kids = [{ name, color, timer: 'timer.*', count: 'sensor.*' (opcional: n.º de pausas, mostrado em pequeno),
    reads: false (ainda não lê: só imagens, e velas que se apagam a cada sopro em vez do relógio) }]; title (opcional); count_label ('em 7 dias').
@@ -73,12 +73,12 @@ class CasaCalmaCard extends HTMLElement {
   }
   _panes() {
     const c = this._c, others = c.kids.map((k, i) => i).filter((i) => !this._open.includes(i));
-    this._d.innerHTML = `<div class="ps">${this._open.map((i) => {
+    this._d.innerHTML = `<div class="ps${this._open.length > 2 ? ' many' : ''}">${this._open.map((i) => {
       const k = c.kids[i], st = this._k[i], el = st.total - this._left(i), nm = esc(k.name), pic = k.reads === false, cd = Math.max(1, Math.round(st.total / CYCLE));
       return `<section class="p${pic ? ' pic' : ''}" data-i="${i}" style="--k:${esc(k.color || '#8aadf4')}">${st.finished
         ? `<div class="face">🌟</div><h2>Boa, ${nm}!</h2>${pic ? '' : '<p class="q">Como te sentes agora?</p>'}<div class="as"><button type="button" data-a="ok" aria-label="Estou melhor"><i>😊</i>${pic ? '' : 'Estou melhor'}</button><button type="button" data-a="more" class="alt" aria-label="Mais um bocadinho"><i>😟</i>${pic ? '' : 'Mais um bocadinho'}</button></div>`
         : `<h2>${nm}</h2><div class="ring"><svg viewBox="0 0 300 300" aria-hidden="true"><circle class="t" cx="150" cy="150" r="${R}"></circle><circle class="f" cx="150" cy="150" r="${R}" stroke-dasharray="${LEN}"></circle></svg><div class="ball" style="animation-delay:-${(el % CYCLE).toFixed(2)}s"></div><div class="w" aria-live="off"><i></i><span></span></div></div>${pic ? `<div class="cs" style="grid-template-columns:repeat(${Math.min(cd, 6)},auto)">${'<i>🕯️</i>'.repeat(cd)}</div>` : '<div class="n"></div>'}<button type="button" class="hold" data-a="hold"><span>Manter para parar</span></button>`}</section>`;
-    }).join('')}</div><button type="button" class="x" data-a="x" aria-label="Fechar"><ha-icon icon="mdi:close"></ha-icon></button>${others.length ? `<div class="ot">${others.map((i) => `<button type="button" data-a="add" data-i="${i}" style="--k:${esc(c.kids[i].color || '#8aadf4')}"><b>${esc(String(c.kids[i].name).charAt(0))}</b>${esc(c.kids[i].name)} também</button>`).join('')}</div>` : ''}`;
+    }).join('')}</div><button type="button" class="x" data-a="x" aria-label="Fechar"><ha-icon icon="mdi:close"></ha-icon></button>${others.length ? `<div class="ot">${others.map((i) => `<button type="button" data-a="add" data-i="${i}" aria-label="${esc(c.kids[i].name)} também" style="--k:${esc(c.kids[i].color || '#8aadf4')}"><b>${esc(String(c.kids[i].name).charAt(0))}</b><span>${esc(c.kids[i].name)} também</span></button>`).join('')}</div>` : ''}`;
     this._tick();
   }
   _click(e) {
@@ -178,6 +178,19 @@ h2{margin:0;font-size:clamp(24px,4.6vh,42px);font-weight:800}
 .ot button{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 18px 0 8px;border:0;border-radius:999px;background:rgba(255,255,255,.1);color:#f4f4f8;font-size:15px;font-weight:700}
 .ot b{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--k);color:#181926;font-size:18px}
 @media (max-width:600px) and (orientation:portrait){.ps:has(.p + .p){flex-direction:column}.ps:has(.p + .p) .ring{--sz:min(27vh,70vw)}.ps:has(.p + .p) .p{gap:8px;padding:12px}.ps:has(.p + .p) .n{font-size:32px}.ps:has(.p + .p) h2{font-size:20px}.ps:has(.p + .p) .face{font-size:64px}.ps:has(.p + .p) .as button{min-height:84px;min-width:140px;font-size:15px;padding:8px}.ps:has(.p + .p) .as i{font-size:28px}.ps:has(.p + .p) .pic .as i{font-size:52px}.ps:has(.p + .p) .cs i{font-size:22px}}
+.ps.many{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr}
+.ps.many .p{gap:6px;padding:8px}
+.ps.many .p .ring{--sz:min(24vh,36vw)!important}
+.ps.many .p h2{font-size:18px}
+.ps.many .p .n{font-size:26px}
+.ps.many .p .cs i{font-size:18px}
+.ps.many .p .hold{min-height:36px;padding:0 14px;font-size:12px}
+.ps.many .p .face{font-size:min(9vh,64px)}
+.ps.many .p .q{font-size:14px}
+.ps.many .p .as{gap:8px;margin-top:2px}
+.ps.many .p .as button{min-width:0;min-height:64px;padding:8px 12px;font-size:12px;border-radius:16px}
+.ps.many .p .as i{font-size:30px}
+@media (max-width:600px){.ot button{padding:0 8px}.ot span{display:none}}
 @media (prefers-reduced-motion:reduce){.ball{animation-timing-function:steps(10)}}
 `;
 if (!customElements.get('casa-calma-card')) customElements.define('casa-calma-card', CasaCalmaCard);
